@@ -1,53 +1,60 @@
-'use client';
+"use client";
 
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { usePathname } from 'next/navigation';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
+import { usePathname } from "next/navigation";
 
 const ThemeContext = createContext({
-  theme: 'light',
+  theme: "light",
   toggleTheme: () => {},
   mounted: false,
 });
 
-export const IN_SCOPE_PATHS = ['/dashboard', '/admin'];
+// # Payment receipts use the same persisted light/dark preference as billing.
+export const IN_SCOPE_PATHS = ["/dashboard", "/admin", "/payment"];
 
 export function isPathInScope(pathname) {
   if (!pathname) return false;
   // Exclude admin login
-  if (pathname === '/admin/login') return false;
+  if (pathname === "/admin/login") return false;
   return IN_SCOPE_PATHS.some((p) => pathname.startsWith(p));
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState("light");
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
 
   // Helper to apply or remove dark attribute on documentElement based on scope and active theme
   const applyThemeToDom = useCallback((activeTheme, path) => {
-    if (typeof document === 'undefined') return;
+    if (typeof document === "undefined") return;
     const inScope = isPathInScope(path);
-    if (inScope && activeTheme === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      document.documentElement.classList.add('dark');
+    if (inScope && activeTheme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+      document.documentElement.classList.add("dark");
     } else {
-      document.documentElement.removeAttribute('data-theme');
-      document.documentElement.classList.remove('dark');
+      document.documentElement.removeAttribute("data-theme");
+      document.documentElement.classList.remove("dark");
     }
   }, []);
 
   useEffect(() => {
     // Determine initial theme on client mount
-    let initialTheme = 'light';
+    let initialTheme = "light";
     try {
-      const saved = localStorage.getItem('flawdits_theme');
-      if (saved === 'dark' || saved === 'light') {
+      const saved = localStorage.getItem("flawdits_theme");
+      if (saved === "dark" || saved === "light") {
         initialTheme = saved;
-      } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        initialTheme = 'dark';
+      } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        initialTheme = "dark";
       }
     } catch (e) {
-      console.warn('Unable to access localStorage for theme:', e);
+      console.warn("Unable to access localStorage for theme:", e);
     }
 
     setTheme(initialTheme);
@@ -64,11 +71,11 @@ export function ThemeProvider({ children }) {
 
   const toggleTheme = useCallback(() => {
     setTheme((prevTheme) => {
-      const nextTheme = prevTheme === 'dark' ? 'light' : 'dark';
+      const nextTheme = prevTheme === "dark" ? "light" : "dark";
       try {
-        localStorage.setItem('flawdits_theme', nextTheme);
+        localStorage.setItem("flawdits_theme", nextTheme);
       } catch (e) {
-        console.warn('Unable to save theme preference:', e);
+        console.warn("Unable to save theme preference:", e);
       }
       applyThemeToDom(nextTheme, window.location.pathname);
       return nextTheme;

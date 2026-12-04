@@ -1,22 +1,29 @@
 /**
- * Billing transport for BillingSettings. A cookie-authenticated FastAPI request
- * obtains a two-minute, billing-only identity capability. Purchases and billing
- * reads then use Next.js -> payment microservice directly, with no MongoDB or
- * FastAPI payment proxy. The capability is kept in memory, never localStorage.
+ * # Browser billing transport for BillingSettings and PaymentResult.
+ * Cookie authentication mints a session-bound two-minute capability in memory.
+ * Display reads invoke authenticated Next Server Actions. Checkout/status/receipt
+ * use same-origin Next routes and live FastAPI ownership checks. Razorpay callbacks
+ * only navigate to verification; no browser action grants credits or marks paid.
  */
 import { browserFetch } from "@/app/features/auth/api";
+import { getBillingDashboard, getBillingTransactions } from "./actions";
 
 const AUTH_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 let access = null;
 let accessRequest = null;
 let sdkRequest = null;
+let pendingCheckout = null;
+let activeCheckoutCancel = null;
 let accessGeneration = 0;
 
 /** Invalidate both cached access and an issuance response still in flight. */
 function clearBillingAccess() {
   access = null;
   accessGeneration += 1;
+  pendingCheckout = null;
+  activeCheckoutCancel?.();
+  activeCheckoutCancel = null;
 }
 
 // Authentication events outlive the settings component but not this JS module.
@@ -36,7 +43,7 @@ if (typeof window !== "undefined") {
 // checkout: an unknown network outcome may already have initialized a mandate.
 // ============================================================================
 /** Obtain a fresh scoped identity from the current, revocable user session. */
-async function billingAccess() {
+export async function billingAccess() {
   if (access && access.expiresAt * 1000 > Date.now() + 10000) return access;
   if (!accessRequest) {
     // A logout during issuance must not let the old response repopulate access
@@ -69,128 +76,270 @@ async function billingAccess() {
   return accessRequest;
 }
 
-/** Send only UI intent; the Next.js server reconstructs customer ownership. */
-async function request(body) {
+// ============================================================================
+// # READ MODELS AND SINGLE-ATTEMPT CHECKOUT MUTATIONS
+// Capability renewal is read-only; checkout POSTs are never retried. Discard stale
+// responses after logout/account switches instead of showing another user's data.
+// ============================================================================
+/** Load independent catalog/membership/history projections through Server Actions. */
+export async function getBillingSummary() {
   const credential = await billingAccess();
-  const response = await fetch("/api/billing", {
-    method: "POST",
+  const generation = accessGeneration;
+  const result = await getBillingDashboard(credential.token);
+  if (generation !== accessGeneration)
+    throw new Error("Your account changed. Refresh billing.");
+  if (!result.ok) throw new Error(result.error);
+  return result;
+}
+
+/** Fetch a new history page/filter with a freshly verified signed identity. */
+export async function getBillingHistory(options) {
+  const credential = await billingAccess();
+  const generation = accessGeneration;
+  const result = await getBillingTransactions(credential.token, options);
+  if (generation !== accessGeneration)
+    throw new Error("Your account changed. Refresh billing.");
+  if (!result.ok) throw new Error(result.error);
+  return result.data;
+}
+
+/** Call same-origin billing endpoints with an in-memory product capability. */
+async function request(path, options = {}) {
+  const credential = await billingAccess();
+  const generation = accessGeneration;
+  const response = await fetch(path, {
+    ...options,
+    cache: "no-store",
+    credentials: "same-origin",
     headers: {
-      "Content-Type": "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
       Authorization: `Bearer ${credential.token}`,
     },
-    body: JSON.stringify(body),
-    cache: "no-store",
-    // The Next route may perform a plan read followed by a checkout write, each
-    // bounded at 20 seconds. Let that operation finish before timing out here.
-    signal: AbortSignal.timeout(45000),
+    signal: options.signal || AbortSignal.timeout(60000),
   });
-  const data = await response.json();
-  if (!response.ok) {
+  const data = await response.json().catch(() => null);
+  if (generation !== accessGeneration)
+    throw new Error("Your account changed. Refresh billing.");
+  if (!response.ok || !data) {
     if (response.status === 401) access = null;
-    const error = new Error(data.message || "Billing could not be loaded.");
+    const error = new Error(
+      typeof data?.detail === "string"
+        ? data.detail
+        : "Billing could not be confirmed. Check your activity before retrying.",
+    );
     error.status = response.status;
     throw error;
   }
   return data;
 }
 
-/** Load real plans and provider-confirmed customer billing records together. */
-export function getBillingSummary() {
-  return request({ action: "summary" });
+/** Read a verified receipt; paymentId is a selector and never proof of payment. */
+export function readPaymentReceipt(kind, id, paymentId, signal) {
+  const query = new URLSearchParams({ kind, id });
+  if (paymentId) query.set("paymentId", paymentId);
+  return request(`/api/billing/receipt?${query}`, { signal });
 }
 
 // ============================================================================
-// CASHFREE CHECKOUT
-// Load the fixed official v3 SDK only when a user requests checkout. No payment
-// credentials, prices, or database drivers are bundled into this module.
+// # VERIFIED RECEIPT PDF DOWNLOAD
+// Download is a read-only export, never a payment retry. The server reconstructs
+// the receipt from owned records instead of accepting browser receipt fields.
+// The fixed development preview remains downloadable without a real payment.
 // ============================================================================
-/** Load Cashfree once; retry is allowed only for loading the public SDK asset. */
-function cashfreeSdk() {
-  if (window.Cashfree) return Promise.resolve(window.Cashfree);
+/** Fetch a PDF attachment while rejecting stale account responses and unsafe MIME types. */
+export async function downloadPaymentReceipt(
+  kind,
+  id,
+  paymentId,
+  { preview = false, signal } = {},
+) {
+  const fictional = preview && process.env.NODE_ENV === "development";
+  const query = new URLSearchParams(
+    fictional ? { preview: "1" } : { kind, id },
+  );
+  if (!fictional && paymentId) query.set("paymentId", paymentId);
+  const credential = fictional ? null : await billingAccess();
+  const generation = accessGeneration;
+  const timeout = AbortSignal.timeout(60000);
+  const response = await fetch(`/api/billing/receipt/pdf?${query}`, {
+    cache: "no-store",
+    credentials: "same-origin",
+    headers: credential ? { Authorization: `Bearer ${credential.token}` } : {},
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    if (response.status === 401) access = null;
+    throw new Error(
+      typeof data?.detail === "string"
+        ? data.detail
+        : "Your receipt could not be downloaded. Please try again.",
+    );
+  }
+  if (!response.headers.get("content-type")?.startsWith("application/pdf"))
+    throw new Error("The receipt download was not a PDF. Please try again.");
+  const blob = await response.blob();
+  // # Logout/account switching may occur during generation or transfer. Never
+  // deliver a completed old account's response into the new account's screen.
+  if (!fictional && generation !== accessGeneration)
+    throw new Error(
+      "Your account changed. Reopen the receipt before downloading.",
+    );
+  return blob;
+}
+
+// ============================================================================
+// # RAZORPAY STANDARD CHECKOUT
+// Download the fixed official SDK before creating a purchase. A dismissed checkout
+// is reused for the same account/plan/contact in this tab; this is not durable or
+// cross-tab idempotency. Private gateway keys/session cookies are never read here.
+// ============================================================================
+/** Load the public SDK once, cleaning handlers/timeouts after either outcome. */
+function razorpaySdk() {
+  if (window.Razorpay) return Promise.resolve(window.Razorpay);
   if (!sdkRequest) {
     sdkRequest = new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
       script.async = true;
-      const timeout = setTimeout(
-        () =>
-          finish(
-            new Error("Checkout took too long to load. Please try again."),
-          ),
+      const timer = setTimeout(
+        () => finish(new Error("Secure checkout took too long to load.")),
         15000,
       );
-      /** Release handlers/timers so failed downloads do not leave hanging state. */
+      /** Release a failed download so a later explicit click can reload the SDK. */
       function finish(error) {
-        clearTimeout(timeout);
+        clearTimeout(timer);
         script.onload = null;
         script.onerror = null;
-        if (error || !window.Cashfree) {
+        if (error || !window.Razorpay) {
           script.remove();
           sdkRequest = null;
-          reject(error || new Error("Checkout could not be loaded."));
-        } else resolve(window.Cashfree);
+          reject(error || new Error("Secure checkout could not load."));
+        } else resolve(window.Razorpay);
       }
       script.onload = () => finish();
       script.onerror = () =>
-        finish(
-          new Error(
-            "Checkout could not be loaded. Please check your connection.",
-          ),
-        );
+        finish(new Error("Check your connection and try checkout again."));
       document.head.appendChild(script);
     });
   }
   return sdkRequest;
 }
 
-/** Initialize the documented recurring/manual flow and open hosted Cashfree UI. */
+/** Open one approved plan purchase; return dismissal/failure separately from payment. */
 export async function startCheckout(planId, phone) {
-  const mode = process.env.NEXT_PUBLIC_CASHFREE_MODE;
-  if (!["sandbox", "production"].includes(mode))
-    throw new Error("Checkout is not configured. Please contact support.");
-  // Load the SDK before creating a checkout so an asset-download failure does
-  // not leave an unnecessary pending order or mandate at the payment service.
-  const Cashfree = await cashfreeSdk();
-  const checkout = await request({ action: "checkout", planId, phone });
-  const link = checkout.hostedLink;
-  if (typeof link === "string" && /^https:\/\//.test(link)) {
-    const url = new URL(link);
-    // Only Cashfree-hosted HTTPS links are payment destinations. Never navigate
-    // to the README's localhost simulator or an arbitrary upstream URL.
-    if (
-      !url.username &&
-      !url.password &&
-      /(^|\.)cashfree\.com$/.test(url.hostname)
-    ) {
-      window.location.assign(url.href);
-      return;
+  const Razorpay = await razorpaySdk();
+  const credential = await billingAccess();
+  const generation = accessGeneration;
+  const cacheKey = JSON.stringify([credential.userId, planId, phone]);
+  let checkout =
+    pendingCheckout?.cacheKey === cacheKey ? pendingCheckout.receipt : null;
+  if (checkout) {
+    // # Reusing a mandate never creates another subscription. Only a service-
+    // confirmed terminal failure permits a new purchase on this explicit click.
+    const status = await request(
+      `/api/billing?${new URLSearchParams({ action: "status", kind: checkout.kind, id: checkout.id })}`,
+    );
+    if (status.paymentConfirmed) {
+      window.location.assign(
+        `/payment/success?${new URLSearchParams({ kind: checkout.kind, id: checkout.id })}`,
+      );
+      return { status: "verifying" };
     }
+    if (["FAILED", "EXPIRED", "CANCELLED", "COMPLETED"].includes(status.status))
+      checkout = null;
   }
+  if (!checkout) {
+    checkout = await request("/api/billing", {
+      method: "POST",
+      body: JSON.stringify({ planId, phone }),
+    });
+    pendingCheckout = { cacheKey, receipt: checkout };
+  }
+  if (generation !== accessGeneration)
+    throw new Error("Your account changed. Refresh billing.");
   if (
-    typeof checkout.sessionId !== "string" ||
-    !checkout.sessionId ||
-    checkout.sessionId.includes("://")
-  ) {
+    checkout.gateway !== "RAZORPAY" ||
+    !["subscriptions", "orders"].includes(checkout.kind) ||
+    !/^rzp_(test|live)_[A-Za-z0-9]+$/.test(checkout.key || "") ||
+    !/^[A-Za-z0-9_-]{1,200}$/.test(checkout.id || "") ||
+    !(
+      checkout.kind === "subscriptions"
+        ? /^sub_[A-Za-z0-9]+$/
+        : /^order_[A-Za-z0-9]+$/
+    ).test(checkout.providerId || "") ||
+    !Number.isSafeInteger(checkout.amount) ||
+    checkout.amount <= 0 ||
+    !["INR", "USD", "EUR"].includes(checkout.currency)
+  )
     throw new Error(
-      "Checkout did not return a valid session. Refresh payment activity before retrying.",
+      "Checkout returned an invalid reference. Review your payment activity.",
     );
-  }
-  const cashfree = Cashfree({ mode });
-  const result =
-    checkout.kind === "subscription"
-      ? await cashfree.subscriptionsCheckout({
-          subsSessionId: checkout.sessionId,
-          redirectTarget: "_self",
-        })
-      : await cashfree.checkout({
-          paymentSessionId: checkout.sessionId,
-          redirectTarget: "_self",
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let gateway;
+    /** Settle once despite callback, close and failure events racing each other. */
+    function finish(result, error) {
+      if (settled) return;
+      settled = true;
+      activeCheckoutCancel = null;
+      if (error || result?.status === "cancelled") gateway?.close();
+      if (error) reject(error);
+      else resolve(result);
+    }
+    gateway = new Razorpay({
+      key: checkout.key,
+      name: "Flawdits",
+      description: checkout.description,
+      ...(checkout.kind === "subscriptions"
+        ? { subscription_id: checkout.providerId }
+        : {
+            order_id: checkout.providerId,
+            amount: checkout.amount,
+            currency: checkout.currency,
+          }),
+      prefill: checkout.prefill,
+      theme: { color: "#2563eb" },
+      // # A callback never confirms funds. Pass only owned purchase selectors to
+      // the result page; the shared service must have webhook/ledger evidence.
+      handler(result) {
+        if (generation !== accessGeneration) {
+          finish({ status: "cancelled" });
+          return;
+        }
+        const query = new URLSearchParams({
+          kind: checkout.kind,
+          id: checkout.id,
         });
-  if (result?.error)
-    throw new Error(
-      "Checkout was not completed. Check your payment activity before trying again.",
+        if (/^pay_[A-Za-z0-9]+$/.test(result.razorpay_payment_id || ""))
+          query.set("paymentId", result.razorpay_payment_id);
+        finish({ status: "verifying" });
+        window.location.assign(`/payment/success?${query}`);
+      },
+      modal: {
+        ondismiss() {
+          finish({ status: "dismissed" });
+        },
+      },
+    });
+    gateway.on("payment.failed", () =>
+      finish(
+        null,
+        new Error(
+          "Payment was not completed. Review your activity before trying again.",
+        ),
+      ),
     );
-  // Returning from the SDK is not proof of payment; Settings re-reads service
-  // status and balance, leaving pending webhook/queue fulfillment visible.
-  return result;
+    activeCheckoutCancel = () => finish({ status: "cancelled" });
+    try {
+      gateway.open();
+    } catch {
+      finish(
+        null,
+        new Error(
+          "Checkout could not open. Your pending checkout is retained.",
+        ),
+      );
+    }
+  });
 }

@@ -3,7 +3,7 @@
  * Hover opens it for mouse users; click/Enter/Space opens it on touch/keyboards.
  * Native links/buttons keep normal Tab navigation. Outside clicks, Escape, and
  * focus leaving dismiss it; all listeners, hover timers, and late profile reads
- * are cleaned up. Existing cookie-auth APIs own logout/device revocation.
+ * are cleaned up. The normal cookie-auth logout API owns session revocation; device-management endpoints are outside this menu.
  */
 "use client";
 
@@ -13,14 +13,12 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronRight,
   CreditCard,
-  Fingerprint,
   Loader2,
   LogOut,
-  MonitorOff,
   UserCircle,
 } from "lucide-react";
 import { getUserProfile } from "@/app/lib/api";
-import { logoutSession, revokeAllDevices } from "@/app/features/auth/api";
+import { logoutSession } from "@/app/features/auth/api";
 import styles from "./AccountMenu.module.css";
 
 // ============================================================================
@@ -108,14 +106,15 @@ export default function AccountMenu() {
   // Serialize clicks before React renders disabled state. Navigate only after
   // successful server revocation; failures stay visible in the open dropdown.
   // ========================================================================
-  async function signOut(mode = "normal") {
+  async function signOut() {
     if (signingOut.current) return;
     signingOut.current = true;
     setBusy(true);
     setError("");
     try {
-      if (mode === "all") await revokeAllDevices();
-      else await logoutSession("user", mode === "forget");
+      // # Only ordinary logout is exposed here. Trusted-device management is
+      // intentionally separate from this compact account navigation menu.
+      await logoutSession("user");
       if (mounted.current) {
         setOpen(false);
         router.push("/?login=true");
@@ -229,22 +228,6 @@ export default function AccountMenu() {
                 <LogOut size={17} />
               )}
               <span>{busy ? "Signing out…" : "Log out"}</span>
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => signOut("forget")}
-            >
-              <Fingerprint size={16} />
-              <span>Forget this device & sign out</span>
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => signOut("all")}
-            >
-              <MonitorOff size={16} />
-              <span>Sign out & forget all devices</span>
             </button>
           </div>
           {error && (

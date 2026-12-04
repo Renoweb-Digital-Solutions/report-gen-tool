@@ -1,0 +1,435 @@
+/* ========================================================================== */
+/* # PAYMENT RESULT: CALM RECEIPT, SHORT CELEBRATION AND PURPOSEFUL NEXT STEPS    */
+/* Shared billing tokens follow the existing theme provider. Success styling     */
+/* appears only after server verification; CSS never changes financial state.   */
+/* ========================================================================== */
+.resultPage {
+  overflow-x: clip;
+}
+.container {
+  width: min(920px, calc(100% - 42px));
+  margin: auto;
+  padding: 36px 0 20px;
+}
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 17px;
+  border: 1px dashed #d99d3b;
+  background: #f6b83c15;
+  border-radius: 12px;
+  color: var(--bill-ink);
+  font-size: 0.8125rem;
+}
+.hero {
+  position: relative;
+  text-align: center;
+  padding: 30px 15px 38px;
+}
+.hero > span {
+  justify-content: center;
+}
+.stateIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 79px;
+  width: 79px;
+  border-radius: 26px;
+  border: 1px solid var(--bill-line);
+  color: var(--bill-accent);
+  background: var(--bill-panel);
+  margin: 27px auto 20px;
+  box-shadow: 0 12px 35px #2563eb12;
+}
+.successIcon {
+  color: #258d64;
+  background: linear-gradient(145deg, #f7fff9, #e5f5ee);
+  border-color: #c5e8d6;
+  box-shadow: 0 10px 40px #37b87820;
+  animation: settle 0.7s cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+:global([data-theme="dark"]) .successIcon {
+  color: #88e5b8;
+  background: linear-gradient(145deg, #1b3e35, #153329);
+  border-color: #315b48;
+}
+.hero h1 {
+  font-size: clamp(2.7rem, 5vw, 4.3rem);
+  margin: 19px 0 15px;
+  letter-spacing: -0.065em;
+}
+.hero > p {
+  max-width: 550px;
+  margin: auto;
+  font-size: 1rem;
+}
+.receiptCard {
+  border: 1px solid var(--bill-line);
+  border-radius: 27px;
+  background: var(--bill-panel);
+  box-shadow: 0 20px 70px #1c3c7110;
+  padding: 32px;
+  position: relative;
+}
+.receiptHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 25px;
+  border-bottom: 1px solid var(--bill-line);
+}
+.receiptHead > div {
+  flex: 1;
+}
+.receiptHead h2 {
+  font-size: 1.2rem;
+  margin-top: 6px;
+  letter-spacing: -0.035em;
+}
+.receiptHead .receiptBadge {
+  flex-shrink: 0;
+}
+.receiptBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--bill-muted);
+  background: var(--bill-soft);
+  border: 1px solid var(--bill-line);
+  border-radius: 20px;
+  padding: 6px 11px;
+  font-size: 0.75rem;
+}
+.receiptPaid {
+  color: #218256;
+  background: #ecf9f1;
+  border-color: #cfebda;
+}
+:global([data-theme="dark"]) .receiptPaid {
+  color: #8de6b6;
+  background: #16382e;
+  border-color: #2d5948;
+}
+.paidAmount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 34px 0;
+}
+.paidAmount > span:first-child {
+  color: var(--bill-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+.paidAmount strong {
+  font-size: clamp(2.7rem, 6vw, 4.1rem);
+  letter-spacing: -0.07em;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.paidAmount > span:last-child {
+  color: var(--bill-muted);
+  font-size: 0.875rem;
+}
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 30px;
+  padding: 24px;
+  background: var(--bill-soft);
+  border: 1px solid var(--bill-line);
+  border-radius: 16px;
+}
+.facts dt {
+  color: var(--bill-muted);
+  font-size: 0.8125rem;
+  margin-bottom: 5px;
+}
+.facts dd {
+  font-weight: 550;
+  font-size: 0.9375rem;
+}
+.references {
+  border-top: 1px dashed var(--bill-line);
+  margin-top: 27px;
+  padding-top: 10px;
+}
+.reference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 11px 3px;
+}
+.reference > div {
+  min-width: 0;
+}
+.reference span {
+  display: block;
+  color: var(--bill-muted);
+  font-size: 0.75rem;
+  margin-bottom: 3px;
+}
+.reference code {
+  display: block;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  color: var(--bill-ink);
+}
+.reference button {
+  display: grid;
+  place-items: center;
+  height: 33px;
+  width: 33px;
+  flex-shrink: 0;
+  border: 1px solid var(--bill-line);
+  color: var(--bill-muted);
+  border-radius: 9px;
+  background: var(--bill-panel);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.reference button:hover {
+  color: var(--bill-accent);
+  background: var(--bill-accent-soft);
+}
+.fulfillment {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 20px;
+  background: var(--bill-accent-soft);
+  border: 1px solid var(--bill-line);
+  border-radius: 12px;
+  padding: 15px;
+}
+.fulfillment > svg {
+  flex-shrink: 0;
+  color: var(--bill-accent);
+  margin-top: 2px;
+}
+.fulfillment strong {
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.fulfillment p {
+  font-size: 0.8125rem;
+  margin: 4px 0 0;
+}
+.receiptActions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 25px 0 16px;
+}
+.privateNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 5px;
+  color: var(--bill-muted);
+  font-size: 0.7rem;
+}
+.waiting {
+  padding: 40px 15px 20px;
+  text-align: center;
+}
+.waiting > svg {
+  margin: 0 auto 18px;
+  color: var(--bill-accent);
+}
+.waiting h3 {
+  font-size: 1.2rem;
+  margin-bottom: 12px;
+}
+.waiting p {
+  font-size: 0.875rem;
+  max-width: 460px;
+  margin: auto;
+}
+/* ========================================================================== */
+/* # NEXT STEPS AND BOUNDED DECORATIVE MOTION                                  */
+/* CSS celebration ends invisible after 1.4 seconds; reduced motion skips it.  */
+/* ========================================================================== */
+.nextSteps {
+  padding: 60px 0 46px;
+  text-align: center;
+}
+.nextSteps > span {
+  justify-content: center;
+}
+.nextSteps h2 {
+  font-size: 2.7rem;
+  line-height: 1.06;
+  margin: 13px 0 18px;
+}
+.nextSteps h2 > span {
+  color: var(--bill-accent);
+}
+.nextSteps > p {
+  max-width: 470px;
+  margin: auto;
+  font-size: 0.9375rem;
+}
+.nextGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 28px;
+  text-align: left;
+}
+.nextGrid > a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 24px;
+  border: 1px solid var(--bill-line);
+  border-radius: 20px;
+  background: var(--bill-panel);
+  transition:
+    transform 0.25s,
+    border-color 0.25s;
+}
+.nextGrid > a:hover {
+  transform: translateY(-4px);
+  border-color: #6799f5;
+}
+.nextGrid strong {
+  color: var(--bill-ink);
+  font-size: 1rem;
+  margin: 17px 0 7px;
+}
+.nextGrid > a > span:last-child {
+  color: var(--bill-muted);
+  font-size: 0.875rem;
+}
+.enter {
+  animation: enter 0.6s ease both;
+}
+.nextSteps.enter {
+  animation-delay: 0.12s;
+}
+.celebration {
+  position: absolute;
+  left: 50%;
+  top: 115px;
+  pointer-events: none;
+  height: 1px;
+  width: 1px;
+}
+.celebration span {
+  position: absolute;
+  width: 5px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  background: hsl(calc(var(--i) * 27) 65% 62%);
+  transform: rotate(var(--angle));
+  animation: celebrate 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-delay: 0.1s;
+}
+@keyframes celebrate {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-20px);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-125px) rotate(70deg);
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.8) rotate(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+@media (max-width: 640px) {
+  .container {
+    width: calc(100% - 30px);
+    padding-top: 22px;
+  }
+  .hero {
+    padding: 23px 5px 28px;
+  }
+  .hero h1 {
+    font-size: 2.9rem;
+  }
+  .receiptCard {
+    padding: 23px 19px;
+  }
+  .receiptHead {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .receiptHead > div {
+    min-width: 180px;
+  }
+  .receiptBadge {
+    margin-left: 60px;
+  }
+  .facts {
+    grid-template-columns: 1fr;
+    gap: 17px;
+    padding: 20px;
+  }
+  .receiptActions > * {
+    width: 100%;
+  }
+  .nextSteps {
+    padding-top: 43px;
+  }
+  .nextSteps h2 {
+    font-size: 2.4rem;
+  }
+  .nextGrid {
+    grid-template-columns: 1fr;
+  }
+  .privateNote {
+    align-items: flex-start;
+  }
+  .privateNote svg {
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .resultPage *,
+  .resultPage *::before,
+  .resultPage *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .celebration {
+    display: none;
+  }
+  .nextGrid > a:hover {
+    transform: none;
+  }
+}

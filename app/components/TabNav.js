@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import styles from "./TabNav.module.css";
 import {
   BarChart,
   Globe,
@@ -9,7 +9,6 @@ import {
   Briefcase,
   UserCircle,
   Palette,
-  LogOut,
   Megaphone,
   MonitorSmartphone,
   Info,
@@ -86,90 +85,90 @@ const TABS = [
 export { TABS };
 
 /**
- * Dashboard audit navigation, including main's Flair entry and account footer.
- * Dashboard supplies onLogout to revoke the server session before navigation.
- * Credits' Navbar AccountMenu remains available on profile/billing routes too.
+ * # Dashboard-only audit navigation consumed by dashboard/page.js.
+ * Preserve stable tab IDs, ARIA bindings and beta scope while keeping account
+ * actions exclusively in Navbar's AccountMenu. The scoped style module modernizes
+ * this sidebar without changing shared public navigation or mobile positioning.
  */
-export default function TabNav({ activeTab, onTabChange, onLogout }) {
+export default function TabNav({ activeTab, onTabChange }) {
   return (
     <nav
-      className="sidebar-nav"
+      className={`sidebar-nav ${styles.nav}`}
       role="tablist"
       aria-label="Report sections"
       aria-orientation="vertical"
     >
-      <div className="sidebar-nav-header">
-        <span className="sidebar-nav-label">Audit Modules</span>
+      <div className={styles.header}>
+        <span className={styles.studioMark}>
+          <Sparkles size={18} />
+        </span>
+        <div>
+          <span className={styles.eyebrow}>YOUR WORKSPACE</span>
+          <strong>Explore & audit</strong>
+        </div>
       </div>
-      <div className="sidebar-nav-items">
+      <div className={styles.items}>
+        {/* # Stable tab identities keep stored reports, AgentWorkspace visibility
+            and analytics unchanged. Decorative icons never replace text labels. */}
         {TABS.map((tab) => {
           const Icon = tab.icon;
+          const beta = ["agent", "ads", "ui-ux"].includes(tab.id);
           return (
             <button
               key={tab.id}
               id={`tab-${tab.id}`}
+              type="button"
               role="tab"
               aria-selected={activeTab === tab.id}
               aria-controls={`tabpanel-${tab.id}`}
-              className={`sidebar-tab-btn${activeTab === tab.id ? " active" : ""}`}
+              className={`${styles.tab} ${activeTab === tab.id ? styles.active : ""}`}
+              data-agent={tab.id === "agent" ? "true" : undefined}
               onClick={() => onTabChange(tab.id)}
             >
-              <span className="sidebar-tab-icon" aria-hidden="true">
-                <Icon size={18} strokeWidth={2.5} />
+              <span className={styles.icon} aria-hidden="true">
+                <Icon size={19} strokeWidth={1.8} />
               </span>
-              <span className="sidebar-tab-text">
-                <span className="sidebar-tab-label">
+              <span className={styles.text}>
+                <span className={styles.label}>
                   {tab.label}
-                  {/* Flair shares the existing beta badge treatment. Its tooltip
-                      explains the current product scope without changing tab IDs. */}
-                  {tab.id === "agent" ||
-                  tab.id === "ads" ||
-                  tab.id === "ui-ux" ? (
+                  {beta && (
                     <span
-                      className="sidebar-tab-beta-badge"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "2px",
-                        cursor: "help",
-                      }}
+                      className={styles.beta}
                       title={
                         tab.id === "agent"
                           ? "Flair is in beta. AI can make mistakes. Full Report is not available in Flair yet."
                           : "This pipeline is in development and might be unstable"
                       }
                     >
-                      BETA <Info size={8} strokeWidth={3} />
+                      BETA <Info size={9} />
                     </span>
-                  ) : (
-                    ""
                   )}
                 </span>
-                <span className="sidebar-tab-desc">{tab.desc}</span>
+                <span className={styles.description}>{tab.desc}</span>
               </span>
+              <span className={styles.selection} aria-hidden="true" />
             </button>
           );
         })}
       </div>
-      <div className="sidebar-nav-footer">
-        <Link
-          href="/dashboard/profile"
-          className="sidebar-profile-full-btn"
-          style={{ marginBottom: "8px", textDecoration: "none" }}
-          title="Profile"
-        >
-          <UserCircle size={18} />
-          <span>Profile</span>
-        </Link>
-        <button
-          className="sidebar-logout-full-btn"
-          onClick={onLogout}
-          title="Log Out"
-        >
-          <LogOut size={18} />
-          <span>Log Out</span>
-        </button>
+      {/* # Passive workspace context replaces the removed Profile/Logout footer.
+          Account navigation remains available in the persistent top-right menu. */}
+      <div className={styles.footer}>
+        <span className={styles.footerMark}>
+          <LayersIcon />
+        </span>
+        <span>
+          <strong>
+            {TABS.filter((tab) => tab.id !== "agent").length} audit modules
+          </strong>
+          <small>A clearer digital perspective.</small>
+        </span>
       </div>
     </nav>
   );
+}
+
+/** Render a small decorative brand motif without another interactive control. */
+function LayersIcon() {
+  return <BarChart size={16} strokeWidth={1.7} />;
 }

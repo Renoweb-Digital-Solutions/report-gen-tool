@@ -1,685 +1,761 @@
-/**
- * Account billing settings rendered by /dashboard/settings. Real plan/history
- * data comes from the direct Next.js payment adapter; balances use the existing
- * authoritative credit API. Never infer a paid plan from the size of a wallet.
- * Decorative CSS waves respect reduced motion and carry no billing meaning.
- */
 "use client";
-
+/**
+ * # Account billing workspace mounted at /dashboard/settings and /dashboard/billing.
+ * Server Actions return independently scoped catalog/membership/history sections;
+ * wallet balances retain the existing authoritative credits API. No UI estimate,
+ * water level, SDK callback or pending checkout changes membership or credits.
+ * Native confirmation closes before Razorpay's iframe opens. Account changes,
+ * stale reads and unmounts clear private state; offline errors remain explicit.
+ */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowDownLeft,
-  ArrowLeft,
-  ArrowUpRight,
   Check,
+  ChevronLeft,
   ChevronRight,
   CreditCard,
   Layers3,
   Loader2,
   LockKeyhole,
   RefreshCw,
+  Search,
+  ShieldCheck,
   Sparkles,
-  Waves,
-  Zap,
+  Wallet,
+  X,
 } from "lucide-react";
-import Navbar from "@/app/components/Navbar";
 import { getUserProfile } from "@/app/lib/api";
 import { getCreditBalance, refreshCredits } from "@/app/features/credits/api";
-import { getBillingSummary, startCheckout } from "./api";
-import styles from "./BillingSettings.module.css";
+import { getBillingSummary, getBillingHistory, startCheckout } from "./api";
+import {
+  BillingHeader,
+  LiquidBackdrop,
+  planLevel,
+  WaterTile,
+  money,
+  date,
+  cadence,
+} from "./BillingElements";
+import s from "./BillingSettings.module.css";
 
 // ============================================================================
-// DISPLAY ADAPTERS
-// Prices and allowances remain catalog-owned. Missing values stay unavailable,
-// and provider callback query parameters never activate a subscription locally.
+// # SMALL, FACTUAL DISPLAY COMPONENTS
+// Every displayed entitlement/amount comes from a stored server projection. UI
+// labels distinguish unpaid checkouts, zero authorizations and actual payments.
 // ============================================================================
-/** Format base currency units from the service, without guessing conversion rates. */
-function money(amount, currency = "INR") {
-  if (!Number.isFinite(amount)) return "—";
-  try {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    return `${currency} ${amount}`;
-  }
-}
-
-/** Render an optional service timestamp; malformed or absent dates stay explicit. */
-function date(value) {
-  const parsed = value ? new Date(value) : null;
-  return parsed && Number.isFinite(parsed.getTime())
-    ? parsed.toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "Not scheduled";
-}
-
-/** Assign visual treatments using documented billing fields, not hardcoded IDs. */
-function planKind(plan) {
-  if (plan?.amount === 0) return "free";
-  if (plan?.billingType === "ONE_TIME") return "manual";
-  return plan?.intervalType === "YEAR" ? "annual" : "monthly";
-}
-
-/** Choose a currently valid subscription, preferring paid access over starter access. */
-function currentSubscription(subscriptions) {
-  const valid = subscriptions.filter(
-    (item) =>
-      item.status === "ACTIVE" ||
-      (item.status === "CANCELLED" &&
-        item.cancelAtPeriodEnd &&
-        new Date(item.currentPeriodEnd).getTime() > Date.now()),
-  );
+/** Keep individual read failures visible without blocking unrelated billing sections. */
+function ErrorNote({ children }) {
   return (
-    valid.find((item) => !item.isFreeTier) ||
-    valid.find((item) => item.isFreeTier) ||
-    null
-  );
-}
-
-/** Decorative repeating wave path. Two copies allow seamless horizontal motion. */
-function Waterline() {
-  return (
-    <div className={styles.waterline} aria-hidden="true">
-      {[0, 1, 2].map((layer) => (
-        <svg key={layer} viewBox="0 0 1200 160" preserveAspectRatio="none">
-          <path d="M0 80C100 20 200 20 300 80S500 140 600 80S800 20 900 80S1100 140 1200 80V160H0Z" />
-        </svg>
-      ))}
+    <div className={s.error} role="alert">
+      {children}
     </div>
   );
 }
+/** Render known numeric counts, preserving unavailable as an explicit dash. */
+function count(value) {
+  return Number.isFinite(value) ? value.toLocaleString("en") : "?";
+}
+/** Reduce stored payment state to a readable badge without changing its meaning. */
+function Status({ row }) {
+  const success = ["SUCCESS", "PAID", "COMPLETED"].includes(row.status);
+  const failed = ["FAILED", "CANCELLED", "EXPIRED", "DECLINED"].includes(
+    row.status,
+  );
+  const label = row.isCheckout
+    ? "Awaiting payment"
+    : success && row.amount === 0
+      ? "Authorization"
+      : success
+        ? "Paid"
+        : row.status?.replaceAll("_", " ").toLowerCase() || "Unknown";
+  return (
+    <span
+      className={`${s.status} ${success ? s.statusSuccess : failed ? s.statusFailed : s.statusPending}`}
+    >
+      {success && <Check size={12} />}
+      {label}
+    </span>
+  );
+}
 
-/**
- * Load and manage billing without persisting financial/customer state locally.
- * A ref blocks duplicate checkout clicks before React commits its busy state.
- * Read polling runs only after a provider return, at most six times, and is
- * cleaned up on navigation. Payment remains pending until the service says so.
- */
+/** Coordinate authenticated reads, native plan confirmation and hosted checkout. */
 export default function BillingSettings() {
   const router = useRouter();
   const [profile, setProfile] = useState(null);
-  const [billing, setBilling] = useState(null);
-  const [balance, setBalance] = useState(null);
-  const [phone, setPhone] = useState("");
-  const [selected, setSelected] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [summary, setSummary] = useState(null);
+  const [wallet, setWallet] = useState(null);
   const [error, setError] = useState("");
+  const [walletError, setWalletError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState(null);
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
-  const [returned, setReturned] = useState(false);
-  const lock = useRef(false);
-  const mounted = useRef(false);
-  const checkoutDialog = useRef(null);
+  const [history, setHistory] = useState(null);
+  const [historyError, setHistoryError] = useState("");
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const live = useRef(false);
+  const generation = useRef(0);
+  const historyGeneration = useRef(0);
+  const submitting = useRef(false);
+  const dialog = useRef(null);
 
-  /** Refresh account-private data; failed reads clear stale financial values. */
+  // ========================================================================
+  // # ACCOUNT-BOUND READ LIFECYCLE
+  // Sequence numbers prevent a slow earlier request from replacing fresh data.
+  // Balance failure is independent of membership/catalog/history failure. Logout
+  // immediately discards all private UI state and the transport clears its token.
+  // ========================================================================
+  /** Refresh authoritative sections and the wallet without replaying any purchase. */
   const load = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      const [account, summary, wallet] = await Promise.all([
-        getUserProfile(),
-        getBillingSummary(),
-        getCreditBalance().catch(() => null),
-      ]);
-      if (!mounted.current) return;
-      setProfile(account);
-      setBilling(summary);
-      setBalance(wallet);
-      setError("");
-    } catch (failure) {
-      if (!mounted.current) return;
-      setBilling(null);
-      setBalance(null);
-      setError(
-        failure.message || "Billing could not be loaded. Please try again.",
-      );
-      if (failure.status === 401) router.replace("/?login=true");
-    } finally {
-      if (mounted.current) {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    }
-  }, [router]);
+    const sequence = ++generation.current;
+    historyGeneration.current += 1;
+    setLoading(true);
+    const [billing, balance] = await Promise.allSettled([
+      getBillingSummary(),
+      getCreditBalance(),
+    ]);
+    if (!live.current || sequence !== generation.current) return;
+    setSummary(billing.status === "fulfilled" ? billing.value : null);
+    setError(billing.status === "rejected" ? billing.reason.message : "");
+    setHistory(
+      billing.status === "fulfilled" ? billing.value.history.data : null,
+    );
+    setHistoryError(
+      billing.status === "fulfilled"
+        ? billing.value.history.error || ""
+        : "Payment activity is temporarily unavailable.",
+    );
+    setWallet(balance.status === "fulfilled" ? balance.value : null);
+    setWalletError(
+      balance.status === "rejected"
+        ? "Your credit balance is temporarily unavailable."
+        : "",
+    );
+    setQuery("");
+    setFilter("all");
+    setHistoryBusy(false);
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
-    mounted.current = true;
-    const isReturn =
-      new URLSearchParams(window.location.search).get("checkout") === "return";
-    setReturned(isReturn);
-    load();
-    let attempts = 0;
-    const timer = isReturn
-      ? setInterval(() => {
-          attempts += 1;
-          load();
-          refreshCredits();
-          if (attempts >= 6) clearInterval(timer);
-        }, 5000)
-      : null;
-    return () => {
-      mounted.current = false;
-      clearInterval(timer);
+    live.current = true;
+    let active = true;
+    /** Remove account-specific state before leaving on server session revocation. */
+    const signedOut = () => {
+      active = false;
+      live.current = false;
+      generation.current += 1;
+      historyGeneration.current += 1;
+      setSummary(null);
+      setHistory(null);
+      setWallet(null);
+      setSelected(null);
+      setProfile(null);
+      router.replace("/?login=true");
     };
-  }, [load]);
+    getUserProfile()
+      .then((account) => {
+        if (!active || !live.current) return;
+        setProfile(account);
+        load();
+      })
+      .catch((failure) => {
+        if (!active || !live.current) return;
+        if (failure.status === 401) signedOut();
+        else {
+          setError("Your account could not be loaded. Refresh to try again.");
+          setLoading(false);
+        }
+      });
+    window.addEventListener("auth-expired", signedOut);
+    return () => {
+      active = false;
+      live.current = false;
+      generation.current += 1;
+      historyGeneration.current += 1;
+      window.removeEventListener("auth-expired", signedOut);
+    };
+  }, [load, router]);
 
-  // Native dialog provides focus trapping, Escape handling, and focus return.
-  // Keep customer phone in memory only; the actual email comes from the session.
   useEffect(() => {
-    if (selected && !checkoutDialog.current?.open)
-      checkoutDialog.current?.showModal();
-    if (!selected && checkoutDialog.current?.open)
-      checkoutDialog.current.close();
+    if (selected && !dialog.current?.open) dialog.current?.showModal();
+    if (!selected && dialog.current?.open) dialog.current.close();
   }, [selected]);
 
-  /** Launch exactly one checkout; re-read history after SDK return/cancellation. */
-  async function checkout(event) {
-    event.preventDefault();
-    if (lock.current || !selected) return;
-    lock.current = true;
-    setBusy(true);
-    setCheckoutError("");
+  /** Read one filtered activity page; this never starts or retries a payment. */
+  async function loadHistory(page = 1, status = filter) {
+    const sequence = ++historyGeneration.current;
+    setHistoryBusy(true);
+    setHistoryError("");
+    setFilter(status);
     try {
-      await startCheckout(selected.planId, phone);
-      if (mounted.current) {
-        setSelected(null);
-        setReturned(true);
-        await load();
-        refreshCredits();
-      }
+      const result = await getBillingHistory({ page, status, query });
+      if (live.current && sequence === historyGeneration.current)
+        setHistory(result);
     } catch (failure) {
-      if (mounted.current)
-        setCheckoutError(failure.message || "Checkout could not be opened.");
+      if (live.current && sequence === historyGeneration.current) {
+        setHistory(null);
+        setHistoryError(failure.message);
+      }
     } finally {
-      lock.current = false;
-      if (mounted.current) setBusy(false);
+      if (live.current && sequence === historyGeneration.current)
+        setHistoryBusy(false);
     }
   }
 
-  const plans = billing?.plans || [];
-  const subscription = currentSubscription(billing?.subscriptions || []);
-  const currentPlan = plans.find(
-    (plan) => plan.planId === subscription?.planId,
-  );
-  const kind = planKind(currentPlan);
-  // Plans have already been filtered on the Next.js server using FastAPI's
-  // signed region. There is no browser-controlled country/currency selector.
-  const visiblePlans = [...plans].sort(
-    (left, right) => left.amount - right.amount,
-  );
-  const activity = [
-    ...(billing?.orders || []).map((record) => ({
-      ...record,
-      type: "One-time payment",
-      id: record.orderId,
-      amount: record.orderAmount,
-      currency: record.orderCurrency,
-    })),
-    ...(billing?.subscriptions || []).map((record) => ({
-      ...record,
-      type: record.isFreeTier ? "Starter allocation" : "Subscription",
-      id: record.subscriptionId,
-      amount: record.planAmount,
-      currency: record.planCurrency,
-    })),
-  ]
-    .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt))
-    .slice(0, 8);
+  // ========================================================================
+  // # CHECKOUT CONFIRMATION
+  // A synchronous ref prevents duplicate clicks before React renders busy state.
+  // close() removes the native top layer before the provider mounts its iframe.
+  // Dismissal keeps the in-memory pending checkout, never marks the plan active.
+  // ========================================================================
+  /** Submit one explicitly confirmed plan/contact intent and report its outcome. */
+  async function checkout(event) {
+    event.preventDefault();
+    if (!selected || submitting.current) return;
+    const plan = selected;
+    submitting.current = true;
+    setBusy(true);
+    setCheckoutError("");
+    setNotice("");
+    dialog.current?.close();
+    setSelected(null);
+    try {
+      const result = await startCheckout(plan.id, phone);
+      if (live.current && result.status === "dismissed")
+        setNotice(
+          "Checkout closed. Choose the same plan to resume your pending checkout.",
+        );
+    } catch (failure) {
+      if (live.current) setCheckoutError(failure.message);
+    } finally {
+      submitting.current = false;
+      if (live.current) {
+        setBusy(false);
+        refreshCredits();
+        load();
+      }
+    }
+  }
 
+  const current = summary?.subscription.data?.current;
+  // # Visual fill follows the verified plan type; it never represents wallet usage.
+  const currentLevel = planLevel(current);
+  const pending = summary?.subscription.data?.pending;
+  const plans = summary?.catalog.data?.plans || [];
   return (
-    <div className={styles.page}>
-      <Navbar />
-      <main className={styles.shell}>
-        <Link href="/dashboard" className={styles.back}>
-          <ArrowLeft size={15} /> Back to workspace
-        </Link>
-        <header className={styles.heading}>
+    <div className={s.page}>
+      <BillingHeader />
+      <main className={s.container}>
+        <div className={s.pageIntro}>
           <div>
-            <p className={styles.eyebrow}>YOUR WORKSPACE, YOUR WAY</p>
+            <span className={s.eyebrow}>
+              <Layers3 size={14} /> YOUR WORKSPACE, YOUR PACE
+            </span>
             <h1>
-              Settings<span>.</span>
+              A little clarity.
+              <br />
+              <span>A lot of possibility.</span>
             </h1>
+            <p>Your plan, credits, and every payment. All in one place.</p>
           </div>
-          <div className={styles.account}>
-            <span>{profile?.username?.slice(0, 1).toUpperCase() || "F"}</span>
-            <div>
-              <strong>{profile?.username || "Your account"}</strong>
-              <p>Flawdits workspace</p>
-            </div>
-          </div>
-        </header>
-        {/* Billing is a standalone page. Account/security navigation belongs to
-            the shared navbar dropdown rather than a misleading settings tab bar. */}
-
-        {/* Feedback is distinct from plan state: provider redirects never claim
-            successful payment, and errors offer an explicit read-only refresh. */}
-        {returned && (
-          <div className={styles.notice} role="status">
-            <RefreshCw size={17} />
-            <p>
-              You’re back. We’re checking your plan and credits with the payment
-              service. Pending payments may take a moment to update.
-            </p>
-            <button onClick={load} disabled={refreshing}>
-              Refresh
-            </button>
+          <button
+            type="button"
+            className={s.secondaryButton}
+            onClick={load}
+            disabled={loading || busy || !profile}
+          >
+            <RefreshCw size={16} className={loading ? s.spin : ""} /> Refresh
+            billing
+          </button>
+        </div>
+        {error && <ErrorNote>{error}</ErrorNote>}
+        {checkoutError && <ErrorNote>{checkoutError}</ErrorNote>}
+        {notice && (
+          <div className={s.notice} role="status">
+            <ShieldCheck size={17} />
+            {notice}
           </div>
         )}
-        {error && (
-          <div className={styles.error} role="alert">
-            <p>{error}</p>
-            <button onClick={load} disabled={refreshing}>
-              Try again
-            </button>
-          </div>
-        )}
-        {loading ? (
-          <div className={styles.loading} role="status">
-            <Loader2 size={26} className={styles.spin} /> Loading your billing
-            space…
-          </div>
-        ) : (
-          <>
-            <section
-              className={styles.overview}
-              aria-label="Current plan and wallet"
-            >
-              <article className={`${styles.membership} ${styles[kind]}`}>
-                <div className={styles.memberTop}>
-                  <span>
-                    <Layers3 size={16} /> FLAWDITS MEMBERSHIP
-                  </span>
-                  <span className={styles.status}>
-                    <i />
-                    {subscription
-                      ? subscription.cancelAtPeriodEnd
-                        ? "Ends this period"
-                        : "Active plan"
-                      : billing
-                        ? "No active plan"
-                        : "Unavailable"}
-                  </span>
-                </div>
-                <div className={styles.memberContent}>
-                  <p>ROOM FOR YOUR NEXT BIG IDEA</p>
-                  <h2>
-                    {currentPlan?.name ||
-                      (subscription?.isFreeTier
-                        ? "Free starter"
-                        : subscription
-                          ? "Your membership"
-                          : "A fresh perspective.")}
-                  </h2>
-                  <span>
-                    {subscription
-                      ? currentPlan?.description ||
-                        "Your current Flawdits membership."
-                      : "Pick a plan below. Find the details that make the difference."}
-                  </span>
-                </div>
-                <div className={styles.memberBottom}>
-                  <div>
-                    <small>PLAN ALLOCATION</small>
-                    <strong>
-                      {subscription
-                        ? `${subscription.creditsPerCycle ?? "—"} credits`
-                        : "Ready when you are"}
-                    </strong>
-                  </div>
-                  <div>
-                    <small>
-                      {subscription?.cancelAtPeriodEnd
-                        ? "ACCESS UNTIL"
-                        : "CURRENT PERIOD ENDS"}
-                    </small>
-                    <strong>
-                      {subscription?.isFreeTier
-                        ? "Starter access"
-                        : date(subscription?.currentPeriodEnd)}
-                    </strong>
-                  </div>
-                  <a href="#plans" aria-label="Explore available plans">
-                    <ArrowUpRight size={23} />
+        <section
+          className={s.overview}
+          aria-label="Your current membership and credits"
+        >
+          <div
+            className={`${s.currentPanel} ${s[currentLevel.name]}`}
+            style={{ "--fill": currentLevel.fill }}
+          >
+            {/* # Full-width waves remain behind fixed membership facts. The same
+                verified plan selects color/fill without implying credit usage. */}
+            <LiquidBackdrop />
+            {loading && !summary ? (
+              <div className={s.skeleton} aria-label="Loading membership" />
+            ) : (
+              <>
+                <div className={s.currentDetails}>
+                  <span className={s.eyebrow}>CURRENT MEMBERSHIP</span>
+                  <h2>{current?.name || "Your next chapter starts here"}</h2>
+                  {summary?.subscription.error ? (
+                    <ErrorNote>{summary.subscription.error}</ErrorNote>
+                  ) : current ? (
+                    <>
+                      <span className={s.activeBadge}>
+                        <Check size={13} />
+                        {current.isFree
+                          ? "Starter membership"
+                          : current.cancelAtPeriodEnd
+                            ? "Active until period end"
+                            : "Active membership"}
+                      </span>
+                      <div className={s.currentPrice}>
+                        {money(current.amount, current.currency)}
+                        <span>{cadence(current)}</span>
+                      </div>
+                      <p>
+                        {current.isFree
+                          ? "Explore your workspace, then find the plan that fits your next move."
+                          : "Your current entitlement is shown here. A pending checkout never replaces it."}
+                      </p>
+                      <dl className={s.membershipFacts}>
+                        <div>
+                          <dt>Plan credits per cycle</dt>
+                          <dd>{count(current.creditsPerCycle)}</dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {current.cancelAtPeriodEnd
+                              ? "Access through"
+                              : "Recorded period end"}
+                          </dt>
+                          <dd>{date(current.periodEnd)}</dd>
+                        </div>
+                      </dl>
+                    </>
+                  ) : (
+                    <p>
+                      {error
+                        ? "Membership details are temporarily unavailable."
+                        : "No current subscription is recorded. Your purchases and any manual passes remain in payment activity below."}
+                    </p>
+                  )}
+                  <a href="#plans" className={s.textLink}>
+                    Explore available plans
                   </a>
                 </div>
-                <Waterline />
-              </article>
-              <article className={styles.wallet}>
-                <div className={styles.walletTop}>
-                  <span>THE CREDIT EDIT</span>
-                  <Zap size={19} />
-                </div>
-                <div className={styles.creditOrb}>
-                  <div>
-                    <span>
-                      {balance
-                        ? balance.availableCredits.toLocaleString("en-IN")
-                        : "—"}
-                    </span>
-                    <small>AVAILABLE CREDITS</small>
-                  </div>
-                </div>
-                <div className={styles.walletFoot}>
-                  <span>Reserved for running audits</span>
-                  <strong>{balance?.reservedCredits ?? "—"}</strong>
-                </div>
-                <p>
-                  {balance
-                    ? "One wallet. Every audit, a little more clarity."
-                    : "Wallet balance is temporarily unavailable."}
-                </p>
-              </article>
-            </section>
-
-            <section
-              id="plans"
-              className={styles.plansSection}
-              aria-labelledby="plans-title"
-            >
-              <div className={styles.sectionHeading}>
-                <div>
-                  <p className={styles.eyebrow}>MAKE SPACE FOR MORE</p>
-                  <h2 id="plans-title">A plan for your momentum.</h2>
-                  <p>Start small, go all in, or keep it on your terms.</p>
-                </div>
-                {billing?.region?.currency && (
-                  <p className={styles.currency}>
-                    {billing.region.label}
-                    <strong>Billed in {billing.region.currency}</strong>
-                  </p>
-                )}
-              </div>
-              <div className={styles.planGrid}>
-                {visiblePlans.map((plan) => {
-                  const variant = planKind(plan);
-                  const current = subscription?.planId === plan.planId;
-                  const free = variant === "free";
-                  const recurring = plan.billingType === "SUBSCRIPTION";
-                  const perCycle =
-                    plan.creditsPerCycle || plan.creditsAllocated;
-                  return (
-                    <article
-                      key={plan.planId}
-                      className={`${styles.plan} ${styles[variant]}`}
-                    >
-                      <div className={styles.planTop}>
-                        <span className={styles.planIcon}>
-                          {free ? (
-                            <Sparkles size={21} />
-                          ) : variant === "manual" ? (
-                            <Waves size={21} />
-                          ) : (
-                            <Zap size={21} />
-                          )}
-                        </span>
-                        <span className={styles.planBadge}>
-                          {current
-                            ? "YOUR PLAN"
-                            : variant === "annual"
-                              ? "THE LONG VIEW"
-                              : variant === "manual"
-                                ? "NO AUTO-RENEWAL"
-                                : free
-                                  ? "FIRST THINGS FIRST"
-                                  : "KEEP EXPLORING"}
-                        </span>
-                      </div>
-                      <h3>{plan.name}</h3>
-                      <p className={styles.planDescription}>
-                        {plan.description}
-                      </p>
-                      <div className={styles.price}>
-                        {money(plan.amount, plan.currency)}
-                        <small>
-                          {free
-                            ? " / starter"
-                            : variant === "annual"
-                              ? " / year"
-                              : variant === "manual"
-                                ? " / pass"
-                                : " / month"}
-                        </small>
-                      </div>
-                      <ul className={styles.benefits}>
-                        <li>
-                          <Check size={15} />
-                          {free
-                            ? `${plan.creditsAllocated} starter credits`
-                            : `${perCycle} credits${variant === "annual" ? " every month" : variant === "manual" ? " for this pass" : " per cycle"}`}
-                        </li>
-                        <li>
-                          <Check size={15} />
-                          {free
-                            ? "No card or payment mandate"
-                            : recurring
-                              ? "Automatic renewal via Cashfree"
-                              : `${plan.metadata?.accessDurationDays || 30}-day access, paid once`}
-                        </li>
-                        <li>
-                          <Check size={15} />
-                          {variant === "annual"
-                            ? `${plan.totalCycles || 12} monthly credit allocations`
-                            : free
-                              ? "Included with new registration"
-                              : recurring
-                                ? "Stay focused on your next audit"
-                                : "You decide when to renew"}
-                        </li>
-                      </ul>
-                      <button
-                        disabled={!billing || current || free || busy}
-                        className={styles.planButton}
-                        onClick={() => {
-                          setCheckoutError("");
-                          setSelected(plan);
-                        }}
-                      >
-                        {current
-                          ? "Your current plan"
-                          : free
-                            ? "Included at signup"
-                            : variant === "manual"
-                              ? "Get the pass"
-                              : "Choose this plan"}
-                        {!current && !free && <ArrowUpRight size={17} />}
-                      </button>
-                    </article>
-                  );
-                })}
-              </div>
-              {billing && visiblePlans.length === 0 && (
-                <p className={styles.empty}>
-                  {billing.region?.country
-                    ? "Plans are not available in your region yet."
-                    : "We could not verify your billing region. Please try again later."}
-                </p>
-              )}
-              <p className={styles.secureNote}>
-                <LockKeyhole size={14} /> Secure checkout by Cashfree. Plan
-                prices come directly from our billing service.
-              </p>
-              {/* The local DB-IP country dataset requires attribution on pages
-                  using its results. No customer data is embedded in this link. */}
-              <p className={styles.geoAttribution}>
-                <a
-                  href="https://db-ip.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  referrerPolicy="no-referrer"
-                >
-                  IP Geolocation by DB-IP
-                </a>
-              </p>
-            </section>
-
-            <section
-              className={styles.activity}
-              aria-labelledby="activity-title"
-            >
-              <div className={styles.activityHeading}>
-                <div>
-                  <p className={styles.eyebrow}>THE PAPER TRAIL</p>
-                  <h2 id="activity-title">Payment activity</h2>
-                </div>
-                <button
-                  onClick={load}
-                  disabled={refreshing}
-                  aria-label="Refresh payment activity"
-                >
-                  <RefreshCw
-                    size={16}
-                    className={refreshing ? styles.spin : ""}
-                  />
-                </button>
-              </div>
-              <div className={styles.tableWrap}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Plan / payment</th>
-                      <th>Date</th>
-                      <th>Amount</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {activity.map((record) => (
-                      <tr key={record.id}>
-                        <td>
-                          <span className={styles.activityIcon}>
-                            <ArrowDownLeft size={18} />
-                          </span>
-                          <div>
-                            <strong>
-                              {plans.find(
-                                (plan) => plan.planId === record.planId,
-                              )?.name || record.planId}
-                            </strong>
-                            <small>{record.type}</small>
-                          </div>
-                        </td>
-                        <td>{date(record.createdAt)}</td>
-                        <td>{money(record.amount, record.currency)}</td>
-                        <td>
-                          <span
-                            className={styles.recordStatus}
-                            data-state={record.status}
-                          >
-                            {record.status?.replaceAll("_", " ") || "UNKNOWN"}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {activity.length === 0 && (
-                <div className={styles.empty}>
-                  <CreditCard size={25} />
-                  <p>
-                    {billing
-                      ? "Your next chapter starts here."
-                      : "Payment activity is unavailable."}
-                  </p>
-                  <small>
-                    {billing
-                      ? "Your subscriptions and one-time payments will appear in this space."
-                      : "Refresh to retrieve your billing records."}
-                  </small>
-                </div>
-              )}
-            </section>
-            <footer className={styles.footer}>
-              <span>
-                <Sparkles size={15} /> More clarity. Better decisions.
+              </>
+            )}
+          </div>
+          <aside className={s.walletPanel}>
+            <div className={s.walletHeading}>
+              <span className={s.iconWell}>
+                <Wallet size={21} />
               </span>
-              <Link href="/dashboard/profile#support">
-                Need a hand? <ChevronRight size={14} />
-              </Link>
-            </footer>
-          </>
+              <span className={s.eyebrow}>YOUR AUDIT CREDITS</span>
+            </div>
+            <div className={s.balance}>
+              {count(wallet?.availableCredits)}
+              <span>available credits</span>
+            </div>
+            <div className={s.walletSplit}>
+              <div>
+                <span>Reserved</span>
+                <strong>{count(wallet?.reservedCredits)}</strong>
+              </div>
+              <div>
+                <span>Total balance</span>
+                <strong>{count(wallet?.totalCredits)}</strong>
+              </div>
+            </div>
+            <p>
+              Reserved credits belong to audits already in progress. Payment
+              confirmation and credit delivery are separate steps.
+            </p>
+            {walletError && <ErrorNote>{walletError}</ErrorNote>}
+            <Link href="/dashboard" className={s.primaryButton}>
+              Put your credits to work <Sparkles size={16} />
+            </Link>
+          </aside>
+        </section>
+        {pending && (
+          <div className={s.pendingPanel}>
+            <CreditCard size={20} />
+            <div>
+              <strong>A checkout is waiting, not a new membership.</strong>
+              <p>
+                {pending.name} ? {money(pending.amount, pending.currency)} ?{" "}
+                {cadence(pending)}
+              </p>
+            </div>
+            <Link
+              href={`/payment/success?${new URLSearchParams({ kind: "subscriptions", id: pending.id })}`}
+              className={s.textLink}
+            >
+              Check payment status
+            </Link>
+          </div>
         )}
+        <section
+          id="plans"
+          className={s.plansSection}
+          aria-labelledby="plans-heading"
+        >
+          <div className={s.sectionHeading}>
+            <div>
+              <span className={s.eyebrow}>ROOM TO GROW</span>
+              <h2 id="plans-heading">Find your flow.</h2>
+              <p>Real plans. Clear commitments. A little more momentum.</p>
+            </div>
+            {summary?.catalog.data?.region?.label && (
+              <span className={s.regionBadge}>
+                {summary.catalog.data.region.label} ?{" "}
+                {summary.catalog.data.region.currency}
+              </span>
+            )}
+          </div>
+          {summary?.catalog.error && (
+            <ErrorNote>{summary.catalog.error}</ErrorNote>
+          )}
+          <div className={s.planGrid}>
+            {plans.map((plan) => (
+              <article
+                key={plan.id}
+                className={`${s.planCard} ${current?.planId === plan.id ? s.selectedPlan : ""}`}
+              >
+                <div className={s.planCardTop}>
+                  <WaterTile plan={plan} compact />
+                  <span className={s.planType}>{cadence(plan)}</span>
+                </div>
+                <h3>{plan.name}</h3>
+                <p className={s.planDescription}>
+                  {plan.description ||
+                    "A Flawdits plan for your audit workspace."}
+                </p>
+                <div className={s.planPrice}>
+                  {money(plan.amount, plan.currency)}
+                  <span>{cadence(plan)}</span>
+                </div>
+                <ul>
+                  <li>
+                    <Check size={15} />
+                    {count(plan.credits)} allocated credits
+                  </li>
+                  {Number.isFinite(plan.creditsPerCycle) && (
+                    <li>
+                      <Check size={15} />
+                      {count(plan.creditsPerCycle)} credits per cycle
+                    </li>
+                  )}
+                  <li>
+                    <Check size={15} />
+                    {plan.billingType === "ONE_TIME"
+                      ? "No recurring mandate"
+                      : "Recurring membership"}
+                  </li>
+                  {Number.isFinite(plan.accessDurationDays) && (
+                    <li>
+                      <Check size={15} />
+                      {plan.accessDurationDays} days of access
+                    </li>
+                  )}
+                  {plan.rolloverAllowed && (
+                    <li>
+                      <Check size={15} />
+                      Rollover per plan policy
+                      {plan.maxRolloverCap
+                        ? ` ? cap ${count(plan.maxRolloverCap)}`
+                        : ""}
+                    </li>
+                  )}
+                </ul>
+                <button
+                  type="button"
+                  className={
+                    current?.planId === plan.id
+                      ? s.secondaryButton
+                      : s.primaryButton
+                  }
+                  disabled={
+                    busy ||
+                    loading ||
+                    profile?.is_suspended ||
+                    current?.planId === plan.id
+                  }
+                  onClick={() => {
+                    setSelected(plan);
+                    setCheckoutError("");
+                  }}
+                >
+                  {current?.planId === plan.id
+                    ? "Your current plan"
+                    : busy
+                      ? "Checkout in progress"
+                      : "Choose this plan"}
+                </button>
+              </article>
+            ))}
+          </div>
+          {!loading && !error && !plans.length && !summary?.catalog.error && (
+            <div className={s.empty}>
+              <Layers3 size={25} />
+              <h3>No purchase plans are available right now.</h3>
+              <p>
+                Your current membership and payment activity remain available
+                independently.
+              </p>
+            </div>
+          )}
+          <div className={s.secureNote}>
+            <LockKeyhole size={14} />
+            <span>
+              Secure checkout with Razorpay. Prices and credits come from the
+              live catalog.
+            </span>
+          </div>
+          <p className={s.attribution}>
+            Regional lookup uses{" "}
+            <a
+              href="https://db-ip.com"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              IP Geolocation by DB-IP
+            </a>
+            . Your network location determines eligible purchase currency.
+          </p>
+        </section>
+        <section className={s.historySection} aria-labelledby="history-heading">
+          <div className={s.sectionHeading}>
+            <div>
+              <span className={s.eyebrow}>THE PAPER TRAIL, SIMPLIFIED</span>
+              <h2 id="history-heading">Payment activity.</h2>
+              <p>
+                Payments, authorizations, and unfinished checkouts?with nothing
+                glossed over.
+              </p>
+            </div>
+          </div>
+          {!!history?.totals?.length && (
+            <div className={s.totalStrip}>
+              {history.totals.map((total) => (
+                <span key={total.currency}>
+                  Recorded successful total{" "}
+                  <strong>{money(total.amount, total.currency)}</strong>
+                </span>
+              ))}
+            </div>
+          )}
+          <form
+            className={s.historyTools}
+            onSubmit={(event) => {
+              event.preventDefault();
+              loadHistory(1);
+            }}
+          >
+            <label className={s.search}>
+              <Search size={17} />
+              <input
+                aria-label="Search payment references or plan IDs"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search a payment or plan"
+                maxLength={80}
+              />
+              <button type="submit" disabled={historyBusy}>
+                Search
+              </button>
+            </label>
+            <label className={s.filter}>
+              <span>Status</span>
+              <select
+                value={filter}
+                onChange={(event) => loadHistory(1, event.target.value)}
+                disabled={historyBusy}
+              >
+                <option value="all">All activity</option>
+                <option value="successful">Successful</option>
+                <option value="pending">Pending</option>
+                <option value="failed">Failed or ended</option>
+              </select>
+            </label>
+          </form>
+          {historyError && <ErrorNote>{historyError}</ErrorNote>}
+          <div className={s.tableWrap} aria-busy={historyBusy}>
+            <table className={s.table}>
+              <thead>
+                <tr>
+                  <th>Payment / plan</th>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Method</th>
+                  <th>Status</th>
+                  <th>
+                    <span className={s.srOnly}>Receipt</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {history?.items?.map((row) => (
+                  <tr key={row.id}>
+                    <td>
+                      <strong>{row.planId || "Payment activity"}</strong>
+                      <span className={s.mono}>
+                        {row.paymentId ||
+                          row.subscriptionId ||
+                          row.orderId ||
+                          "Reference not recorded"}
+                      </span>
+                    </td>
+                    <td>{date(row.createdAt)}</td>
+                    <td>
+                      <strong>{money(row.amount, row.currency)}</strong>
+                      {row.isCheckout && <small>Not paid</small>}
+                    </td>
+                    <td>{row.method}</td>
+                    <td>
+                      <Status row={row} />
+                    </td>
+                    <td>
+                      {(row.subscriptionId || row.orderId) && (
+                        <Link
+                          className={s.textLink}
+                          href={`/payment/success?${new URLSearchParams({ kind: row.subscriptionId ? "subscriptions" : "orders", id: row.subscriptionId || row.orderId, ...(/^pay_[A-Za-z0-9]+$/.test(row.paymentId || "") ? { paymentId: row.paymentId } : {}) })}`}
+                        >
+                          View details
+                        </Link>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!history?.items?.length && (
+              <div className={s.empty}>
+                {historyBusy || loading ? (
+                  <Loader2 className={s.spin} />
+                ) : (
+                  <CreditCard size={27} />
+                )}
+                <h3>
+                  {historyBusy || loading
+                    ? "Loading payment activity?"
+                    : "A fresh page in your story."}
+                </h3>
+                <p>
+                  {historyError
+                    ? "Payment activity could not be loaded."
+                    : "No matching payment activity is recorded."}
+                </p>
+              </div>
+            )}
+          </div>
+          <div className={s.pagination}>
+            <span>
+              {history
+                ? `${history.total} matching records ? page ${history.page} of ${history.pages}`
+                : "No activity loaded"}
+            </span>
+            <div>
+              <button
+                type="button"
+                aria-label="Previous page"
+                disabled={historyBusy || !history || history.page <= 1}
+                onClick={() => loadHistory(history.page - 1)}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                aria-label="Next page"
+                disabled={
+                  historyBusy || !history || history.page >= history.pages
+                }
+                onClick={() => loadHistory(history.page + 1)}
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        </section>
+        <footer className={s.footer}>
+          <ShieldCheck size={15} /> Built for clarity. Powered by Renoweb.
+        </footer>
       </main>
-
-      {/* Checkout details stay inside an accessible modal; the provider handles
-          all bank/card data. No invented phone number is sent to the gateway. */}
       <dialog
-        ref={checkoutDialog}
-        className={styles.dialog}
-        aria-labelledby="checkout-title"
-        onCancel={(event) => {
-          if (busy) event.preventDefault();
-          else setSelected(null);
-        }}
-        onClose={() => {
-          if (!busy) setSelected(null);
-        }}
+        ref={dialog}
+        className={`${s.dialog} ${s.page}`}
+        onCancel={() => setSelected(null)}
+        onClose={() => setSelected(null)}
+        aria-labelledby="checkout-heading"
       >
         <form onSubmit={checkout}>
-          <div className={styles.dialogIcon}>
-            <LockKeyhole size={24} />
+          <button
+            type="button"
+            className={s.closeButton}
+            onClick={() => setSelected(null)}
+            aria-label="Close plan confirmation"
+          >
+            <X size={19} />
+          </button>
+          <span className={s.iconWell}>
+            <LockKeyhole size={22} />
+          </span>
+          <span className={s.eyebrow}>ONE LAST LOOK</span>
+          <h2 id="checkout-heading">
+            A new plan.
+            <br />A fresh perspective.
+          </h2>
+          <p>{selected?.name}</p>
+          <div className={s.confirmPrice}>
+            {money(selected?.amount, selected?.currency)}
+            <span>{cadence(selected)}</span>
           </div>
-          <p className={styles.eyebrow}>YOUR NEXT CHAPTER</p>
-          <h2 id="checkout-title">Let’s make it official.</h2>
-          <p>
-            {selected?.name} · {money(selected?.amount, selected?.currency)}
-          </p>
-          <label htmlFor="billing-phone">Indian mobile number</label>
+          <label className={s.phoneLabel} htmlFor="billing-phone">
+            Indian mobile number <span>+91</span>
+          </label>
           <input
             id="billing-phone"
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
-            pattern="[0-9]{10}"
+            pattern="[6-9][0-9]{9}"
             maxLength={10}
-            placeholder="10-digit mobile number"
             required
             value={phone}
-            disabled={busy}
             onChange={(event) =>
-              setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))
+              setPhone(event.target.value.replace(/\D/g, ""))
             }
+            placeholder="10-digit mobile number"
+            aria-describedby="phone-note"
           />
-          <small>
-            Cashfree uses this number to set up your payment. Bank and card
-            details stay with Cashfree.
-          </small>
-          {checkoutError && (
-            <p className={styles.checkoutError} role="alert">
-              {checkoutError}
-            </p>
-          )}
-          <button
-            type="submit"
-            className={styles.continueButton}
-            disabled={busy}
-          >
+          <p id="phone-note" className={s.confirmNote}>
+            Checkout currently requires an Indian +91 mobile number.
+            International phone entry is not enabled.
+          </p>
+          <div className={s.confirmNotice}>
+            <ShieldCheck size={17} />
+            <span>
+              Plan changes follow the shared service's credit and rollover
+              rules. Review unused credits before switching. Payment
+              confirmation can arrive before credits are delivered.
+            </span>
+          </div>
+          <button className={s.primaryButton} disabled={busy} type="submit">
             {busy ? (
-              <>
-                <Loader2 size={17} className={styles.spin} /> Opening checkout…
-              </>
+              <Loader2 className={s.spin} size={17} />
             ) : (
-              <>
-                Continue to Cashfree <ArrowUpRight size={17} />
-              </>
-            )}
+              <LockKeyhole size={16} />
+            )}{" "}
+            Continue to secure checkout
           </button>
-          <button
-            type="button"
-            className={styles.cancelButton}
-            disabled={busy}
-            onClick={() => setSelected(null)}
-          >
-            Maybe later
-          </button>
+          <small>
+            Razorpay handles payment details. Flawdits never receives your full
+            card details.
+          </small>
         </form>
       </dialog>
     </div>

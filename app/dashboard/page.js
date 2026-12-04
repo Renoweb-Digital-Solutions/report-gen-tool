@@ -1,8 +1,6 @@
 "use client";
 import { useAnalytics } from "@/app/components/AnalyticsProvider";
 import { analyticsSettings } from "@/app/lib/analyticsCatalog";
-// Both the restored sidebar action and the navbar use the revocable cookie session API.
-import { logoutSession } from "@/app/features/auth/api";
 
 import { useState, useRef, useEffect } from "react";
 import { useSessionState } from "@/app/hooks/useSessionState";
@@ -86,22 +84,7 @@ export default function Dashboard() {
   // Each fresh result reschedules the optional card, independent of analytics consent.
   const [feedbackCompletion, setFeedbackCompletion] = useState(null);
 
-  // ========================================================================
-  // SIDEBAR ACCOUNT ACTION
-  // Main's Profile/Logout footer coexists with Credits' persistent navbar menu.
-  // Navigate only after server-side revocation succeeds; failures keep this page
-  // available so users can retry rather than implying their session was revoked.
-  // ========================================================================
-  /** Revoke the current cookie session for TabNav's logout button. */
-  const handleLogout = async () => {
-    try {
-      await logoutSession();
-      router.push("/?login=true");
-    } catch (error) {
-      window.alert(error.message || "Could not sign out. Please try again.");
-    }
-  };
-
+  // # Account actions live only in Navbar; this page owns audit state and navigation.
   useEffect(() => {
     let active = true;
     getUserProfile()
@@ -829,7 +812,6 @@ export default function Dashboard() {
             setActiveTab(id);
             setIsSidebarOpen(false);
           }}
-          onLogout={handleLogout}
         />
 
         {/* ── Main Content (Form) ── */}
