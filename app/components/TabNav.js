@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   BarChart,
   Globe,
@@ -8,12 +9,24 @@ import {
   Briefcase,
   UserCircle,
   Palette,
+  LogOut,
   Megaphone,
   MonitorSmartphone,
   Info,
+  Sparkles,
 } from "lucide-react";
 
 const TABS = [
+  // The conversational entry sits first; every existing form remains selectable.
+  // This ID matches Dashboard's initial tab and its accessible tabpanel label.
+  // Flair is the dashboard agent's display identity; retain the stable agent
+  // tab ID so existing navigation, suspension and analytics rules stay intact.
+  {
+    id: "agent",
+    label: "Flair",
+    icon: Sparkles,
+    desc: "Your Flawdits companion",
+  },
   {
     id: "full",
     label: "Full Report",
@@ -73,10 +86,11 @@ const TABS = [
 export { TABS };
 
 /**
- * Audit-module navigation only. Account links and logout belong to Navbar's
- * AccountMenu so switching to profile/billing never loses account navigation.
+ * Dashboard audit navigation, including main's Flair entry and account footer.
+ * Dashboard supplies onLogout to revoke the server session before navigation.
+ * Credits' Navbar AccountMenu remains available on profile/billing routes too.
  */
-export default function TabNav({ activeTab, onTabChange }) {
+export default function TabNav({ activeTab, onTabChange, onLogout }) {
   return (
     <nav
       className="sidebar-nav"
@@ -106,7 +120,11 @@ export default function TabNav({ activeTab, onTabChange }) {
               <span className="sidebar-tab-text">
                 <span className="sidebar-tab-label">
                   {tab.label}
-                  {tab.id === "ads" || tab.id === "ui-ux" ? (
+                  {/* Flair shares the existing beta badge treatment. Its tooltip
+                      explains the current product scope without changing tab IDs. */}
+                  {tab.id === "agent" ||
+                  tab.id === "ads" ||
+                  tab.id === "ui-ux" ? (
                     <span
                       className="sidebar-tab-beta-badge"
                       style={{
@@ -115,7 +133,11 @@ export default function TabNav({ activeTab, onTabChange }) {
                         gap: "2px",
                         cursor: "help",
                       }}
-                      title="This pipeline is in development and might be unstable"
+                      title={
+                        tab.id === "agent"
+                          ? "Flair is in beta. AI can make mistakes. Full Report is not available in Flair yet."
+                          : "This pipeline is in development and might be unstable"
+                      }
                     >
                       BETA <Info size={8} strokeWidth={3} />
                     </span>
@@ -128,6 +150,25 @@ export default function TabNav({ activeTab, onTabChange }) {
             </button>
           );
         })}
+      </div>
+      <div className="sidebar-nav-footer">
+        <Link
+          href="/dashboard/profile"
+          className="sidebar-profile-full-btn"
+          style={{ marginBottom: "8px", textDecoration: "none" }}
+          title="Profile"
+        >
+          <UserCircle size={18} />
+          <span>Profile</span>
+        </Link>
+        <button
+          className="sidebar-logout-full-btn"
+          onClick={onLogout}
+          title="Log Out"
+        >
+          <LogOut size={18} />
+          <span>Log Out</span>
+        </button>
       </div>
     </nav>
   );
