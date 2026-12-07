@@ -211,7 +211,9 @@ export default function BillingSettings() {
   // ========================================================================
   // # CHECKOUT CONFIRMATION
   // A synchronous ref prevents duplicate clicks before React renders busy state.
-  // close() removes the native top layer before the provider mounts its iframe.
+  // Keep the native modal visible during preparation so slow SDK/network work
+  // has immediate feedback. The onReady hook releases the top layer just before
+  // the provider opens; otherwise a native dialog would cover its iframe.
   // Dismissal keeps the in-memory pending checkout, never marks the plan active.
   // ========================================================================
   /** Submit one explicitly confirmed plan/contact intent and report its outcome. */
@@ -223,10 +225,14 @@ export default function BillingSettings() {
     setBusy(true);
     setCheckoutError("");
     setNotice("");
-    dialog.current?.close();
-    setSelected(null);
     try {
-      const result = await startCheckout(plan.id, phone);
+      const result = await startCheckout(plan.id, phone, {
+        /** Release the native top layer only when provider preparation finishes. */
+        onReady() {
+          dialog.current?.close();
+          if (live.current) setSelected(null);
+        },
+      });
       if (live.current && result.status === "dismissed")
         setNotice(
           "Checkout closed. Choose the same plan to resume your pending checkout.",
@@ -236,6 +242,10 @@ export default function BillingSettings() {
     } finally {
       submitting.current = false;
       if (live.current) {
+        // # Errors or an already-completed pending purchase can finish without
+        // opening the SDK. Close preparation UI so notices remain visible.
+        dialog.current?.close();
+        setSelected(null);
         setBusy(false);
         refreshCredits();
         load();
@@ -685,10 +695,15 @@ export default function BillingSettings() {
           <ShieldCheck size={15} /> Built for clarity. Powered by Renoweb.
         </footer>
       </main>
+      {/* # Dismissal during an in-flight purchase request could encourage a
+          duplicate retry. Keep the loading state until the request resolves. */}
       <dialog
         ref={dialog}
         className={`${s.dialog} ${s.page}`}
-        onCancel={() => setSelected(null)}
+        onCancel={(event) => {
+          if (submitting.current) event.preventDefault();
+          else setSelected(null);
+        }}
         onClose={() => setSelected(null)}
         aria-labelledby="checkout-heading"
       >
@@ -698,6 +713,7 @@ export default function BillingSettings() {
             className={s.closeButton}
             onClick={() => setSelected(null)}
             aria-label="Close plan confirmation"
+            disabled={busy}
           >
             <X size={19} />
           </button>
@@ -719,6 +735,7 @@ export default function BillingSettings() {
           </label>
           <input
             id="billing-phone"
+            disabled={busy}
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
@@ -744,13 +761,29 @@ export default function BillingSettings() {
               confirmation can arrive before credits are delivered.
             </span>
           </div>
-          <button className={s.primaryButton} disabled={busy} type="submit">
+          {/* # Announce preparation immediately while retaining the entered plan
+              and number. A persistent text label also works with reduced motion. */}
+          {busy && (
+            <div className={s.checkoutLoading} role="status" aria-live="polite">
+              <Loader2 className={s.spin} size={21} aria-hidden="true" />
+              <div>
+                <strong>Opening secure checkout...</strong>
+                <p>Please wait. There is no need to submit again.</p>
+              </div>
+            </div>
+          )}
+          <button
+            className={s.primaryButton}
+            disabled={busy}
+            type="submit"
+            aria-busy={busy}
+          >
             {busy ? (
               <Loader2 className={s.spin} size={17} />
             ) : (
               <LockKeyhole size={16} />
             )}{" "}
-            Continue to secure checkout
+            {busy ? "Preparing checkout..." : "Continue to secure checkout"}
           </button>
           <small>
             Razorpay handles payment details. Flawdits never receives your full

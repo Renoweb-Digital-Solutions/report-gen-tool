@@ -1,6 +1,6 @@
 "use client";
 /**
- * # Shared billing presentation used by BillingSettings and PaymentResult.
+ * # Shared billing presentation used by BillingSettings, PaymentResult and profile.
  * Currency/cadence helpers display stored facts only. WaterTile is decorative
  * plan identity, never a wallet gauge or entitlement authority. BillingHeader
  * preserves account/theme access without the dashboard's fixed beta banner.
@@ -73,7 +73,7 @@ export function planLevel(plan) {
   };
 }
 
-/** Keep logo, theme and account navigation available on both billing surfaces. */
+/** Keep logo, theme and account navigation consistent across billing, receipt and profile. */
 export function BillingHeader() {
   return (
     <header className={s.header}>

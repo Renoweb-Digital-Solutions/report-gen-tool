@@ -1513,3 +1513,31 @@
     transform: translateX(-25%) rotateY(-18deg) rotateZ(16deg);
   }
 }
+
+/* ========================================================================== */
+/* # CHECKOUT PREPARATION FEEDBACK                                            */
+/* BillingSettings keeps its confirmation open during SDK and purchase setup.  */
+/* Theme tokens retain contrast in both modes; text remains useful when the    */
+/* shared reduced-motion rule disables the decorative spinner animation.       */
+/* ========================================================================== */
+.checkoutLoading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px;
+  margin: 16px 0;
+  border: 1px solid var(--bill-line);
+  border-radius: 12px;
+  background: var(--bill-accent-soft);
+  color: var(--bill-accent);
+}
+.checkoutLoading > svg {
+  flex-shrink: 0;
+}
+.checkoutLoading strong {
+  font-size: 0.875rem;
+}
+.checkoutLoading p {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+}

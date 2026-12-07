@@ -226,8 +226,13 @@ function razorpaySdk() {
   return sdkRequest;
 }
 
-/** Open one approved plan purchase; return dismissal/failure separately from payment. */
-export async function startCheckout(planId, phone) {
+/**
+ * Open one approved purchase; return dismissal/failure separately from payment.
+ * BillingSettings supplies onReady to close its native confirmation only after
+ * SDK/capability/purchase preparation, immediately before the provider opens.
+ * This optional UI hook cannot confirm payment or alter the purchase payload.
+ */
+export async function startCheckout(planId, phone, { onReady } = {}) {
   const Razorpay = await razorpaySdk();
   const credential = await billingAccess();
   const generation = accessGeneration;
@@ -299,7 +304,13 @@ export async function startCheckout(planId, phone) {
             currency: checkout.currency,
           }),
       prefill: checkout.prefill,
-      theme: { color: "#2563eb" },
+      // # CHECKOUT BACKDROP: keep the actual billing page visible behind the
+      // provider modal in both app themes. The explicit RGBA color carries 60%
+      // opacity, so this dims rather than replaces the workspace. Use the same
+      // RGBA syntax as the provider SDK's default backdrop. globals.css separately
+      // isolates its iframe from our inherited dark browser color scheme; a color
+      // option alone cannot prevent a browser-painted opaque iframe canvas.
+      theme: { color: "#2563eb", backdrop_color: "rgba(11, 18, 32, 0.6)" },
       // # A callback never confirms funds. Pass only owned purchase selectors to
       // the result page; the shared service must have webhook/ledger evidence.
       handler(result) {
@@ -332,6 +343,9 @@ export async function startCheckout(planId, phone) {
     );
     activeCheckoutCancel = () => finish({ status: "cancelled" });
     try {
+      // # Native dialogs occupy the browser top layer above provider iframes.
+      // Release that layer only now, after preparation has visible feedback.
+      onReady?.();
       gateway.open();
     } catch {
       finish(

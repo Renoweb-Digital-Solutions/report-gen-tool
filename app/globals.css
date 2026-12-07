@@ -4671,3 +4671,16 @@ body {
   }
 }
 
+
+/* ========================================================================== */
+/* # RAZORPAY IFRAME CANVAS COMPATIBILITY                                      */
+/* The app's [data-theme="dark"] sets color-scheme: dark globally. A light-only */
+/* cross-origin checkout can receive an opaque browser canvas when its scheme  */
+/* differs from the embedding iframe. Match Razorpay's light scheme explicitly */
+/* so its transparent outer canvas reveals the app and the SDK's dim backdrop. */
+/* This styles only the SDK-created iframe element, not its private document.  */
+/* Keep app dark mode, report iframes and provider payment controls independent.*/
+/* ========================================================================== */
+iframe.razorpay-checkout-frame {
+  color-scheme: light;
+}
