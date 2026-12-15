@@ -5,7 +5,8 @@
  * operations. PDFKit writes vector text and rules; no browser/HTML rendering or
  * external assets are needed. Long references wrap and continue on another page.
  * Amounts are stored currency base units. Missing fields remain "Not recorded";
- * no tax/address/merchant registration details are invented from payment records.
+ * invoice line items, coupon savings, GST and business details use only the
+ * verified invoice snapshot; no tax or registration details are invented.
  */
 import "server-only";
 import { PDFDocument } from "pdfkit";
@@ -42,7 +43,7 @@ function interval(receipt) {
 /** Bound scalar text and preserve PDF-standard punctuation without rendering HTML. */
 function text(value) {
   return typeof value === "string" && value.trim()
-    ? value.slice(0, 240)
+    ? value.slice(0, 2000)
     : "Not recorded";
 }
 
@@ -106,33 +107,66 @@ export function paymentReceiptPdf(receipt, { preview = false } = {}) {
           y += 44;
         }
       }
-      /** Keep wrapped values together instead of clipping long provider IDs. */
+      /** Keep full projected addresses and long resource names readable.
+       * Break bounded server strings into small continuation rows so one large
+       * address cannot overflow A4 or silently disappear. Each segment is measured
+       * with the same font/width used to paint it; continuation pages repeat the
+       * branded header. No layout decisions alter stored financial values.
+       */
       function row(label, value) {
         const body = text(value);
-        doc.font("Helvetica").fontSize(10);
-        const height =
-          Math.max(17, doc.heightOfString(body, { width: width - 168 })) + 12;
-        if (y + height > doc.page.height - 90) {
+        const segments = body.match(/[\s\S]{1,600}/g) || [body];
+        segments.forEach((segment, index) => {
+          const caption = index === 0 ? label : `${label} (continued)`;
+          doc.font("Helvetica").fontSize(10);
+          const valueHeight = doc.heightOfString(segment, {
+            width: width - 160,
+          });
+          doc.fontSize(9);
+          const labelHeight = doc.heightOfString(caption, { width: 148 });
+          const height = Math.max(17, valueHeight, labelHeight) + 12;
+          if (y + height > doc.page.height - 90) {
+            doc.addPage();
+            header();
+          }
+          doc
+            .font("Helvetica")
+            .fontSize(9)
+            .fillColor(muted)
+            .text(caption, 44, y, { width: 148 });
+          doc
+            .font("Helvetica")
+            .fontSize(10)
+            .fillColor(ink)
+            .text(segment, 204, y, { width: width - 160 });
+          y += height;
+          doc
+            .moveTo(44, y - 5)
+            .lineTo(44 + width, y - 5)
+            .strokeColor("#edf0f6")
+            .lineWidth(0.5)
+            .stroke();
+        });
+      }
+      /** Reserve space for a heading and its first row on the same page. */
+      function section(title) {
+        if (y + 85 > doc.page.height - 90) {
           doc.addPage();
           header();
         }
+        y += 16;
         doc
-          .font("Helvetica")
-          .fontSize(9)
-          .fillColor(muted)
-          .text(label, 44, y, { width: 148 });
-        doc
-          .font("Helvetica")
-          .fontSize(10)
-          .fillColor(ink)
-          .text(body, 204, y, { width: width - 160 });
-        y += height;
-        doc
-          .moveTo(44, y - 5)
-          .lineTo(44 + width, y - 5)
-          .strokeColor("#edf0f6")
-          .lineWidth(0.5)
-          .stroke();
+          .font("Helvetica-Bold")
+          .fontSize(12)
+          .fillColor(blue)
+          .text(title, 44, y, { width });
+        y += 28;
+      }
+      /** Match stored currency base units; zero is valid, missing is explicit. */
+      function money(value) {
+        return typeof value === "number" && Number.isFinite(value)
+          ? `${receipt.currency} ${value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          : "Not recorded";
       }
       header();
       doc.roundedRect(44, y, width, 102, 10).fill("#f0f5ff");
@@ -178,6 +212,75 @@ export function paymentReceiptPdf(receipt, { preview = false } = {}) {
         row("Period starts", timestamp(receipt.periodStart));
       if (receipt.periodEnd) row("Period ends", timestamp(receipt.periodEnd));
       row("Membership status", receipt.membershipStatus);
+      // ====================================================================
+      // # IMMUTABLE INVOICE BREAKDOWN
+      // paymentReceipt has already joined this invoice to the verified ledger,
+      // owned reference, application, currency and paid amount. Never substitute
+      // current catalog prices or mutable subscription fields for invoice facts:
+      // first-cycle coupons/resources must not appear on renewal receipts.
+      // All sections reuse row pagination, including long business addresses.
+      // ====================================================================
+      const invoice = receipt.invoice;
+      if (invoice) {
+        section("Invoice and payment breakdown");
+        row("Invoice number", invoice.number);
+        row("Plan price", money(invoice.planOriginalAmount));
+        if (invoice.discount > 0) {
+          row("Coupon code", invoice.couponCode);
+          row("Coupon savings (plan)", `-${money(invoice.discount)}`);
+        }
+        row("Plan after discount", money(invoice.planNetAmount));
+        if (invoice.addonTotal > 0)
+          row("One-time add-ons", money(invoice.addonTotal));
+        row("Total paid", money(invoice.totalPaid));
+        if (invoice.addons?.length) {
+          section("Included digital resources");
+          invoice.addons.forEach((item, index) => {
+            row(
+              `Resource ${index + 1}`,
+              `${item.name || item.id || "Digital resource"}${item.fileType ? ` (${item.fileType})` : ""}`,
+            );
+          });
+          row(
+            "Resource billing",
+            "One-time purchase; not charged again on renewal. Access resources from your workspace Downloads page.",
+          );
+        }
+        const tax = invoice.tax;
+        if (
+          receipt.currency === "INR" &&
+          tax?.total !== null &&
+          tax?.total !== undefined
+        ) {
+          section("GST included in payment");
+          if (tax.rate !== null) row("GST rate", `${tax.rate}%`);
+          row("Before tax", money(tax.base));
+          if (tax.cgst > 0) row("CGST", money(tax.cgst));
+          if (tax.sgst > 0) row("SGST", money(tax.sgst));
+          if (tax.igst > 0) row("IGST", money(tax.igst));
+          row("Total GST (included)", money(tax.total));
+          row(
+            "Tax treatment",
+            "GST is included in the total paid above; it is not an additional charge.",
+          );
+        }
+        const customer = invoice.customer;
+        if (customer?.gstin || customer?.company || customer?.address) {
+          section("Business invoice details");
+          if (customer.company) row("Company", customer.company);
+          if (customer.gstin) row("GSTIN", customer.gstin);
+          if (customer.address) row("Billing address", customer.address);
+          if (customer.state) row("State", customer.state);
+        }
+        const supplier = invoice.supplier;
+        if (supplier?.company || supplier?.gstin) {
+          section("Supplier details");
+          if (supplier.company) row("Supplier", supplier.company);
+          if (supplier.gstin) row("Supplier GSTIN", supplier.gstin);
+          if (supplier.sac) row("SAC", supplier.sac);
+        }
+      }
+      section("Payment references");
       row("Purchase reference", receipt.reference);
       row("Provider reference", receipt.providerReference);
       row(

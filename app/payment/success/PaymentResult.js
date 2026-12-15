@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import ReceiptBreakdown from "./ReceiptBreakdown";
 import {
   Check,
   CheckCheck,
@@ -382,7 +383,7 @@ export default function PaymentResult({
                 <span>AMOUNT PAID</span>
                 <strong>{money(receipt.amountPaid, receipt.currency)}</strong>
                 <span>
-                  {cadence(receipt)} ? {date(receipt.paidAt)}
+                  {cadence(receipt)} &middot; {date(receipt.paidAt)}
                 </span>
               </div>
               <dl className={s.facts}>
@@ -419,6 +420,11 @@ export default function PaymentResult({
                   </div>
                 )}
               </dl>
+              {/* # Only server-verified invoice snapshots enter this read-only breakdown. */}
+              <ReceiptBreakdown
+                invoice={receipt.invoice}
+                currency={receipt.currency}
+              />
             </>
           ) : (
             <div className={s.waiting}>
@@ -544,14 +550,12 @@ export default function PaymentResult({
                 Open your audit workspace and pick up where you left off.
               </span>
             </Link>
-            <Link href="/dashboard/settings">
+            <Link href="/dashboard/downloads">
               <span className={b.iconWell}>
-                <CreditCard size={20} />
+                <Download size={20} />
               </span>
-              <strong>Keep everything in view</strong>
-              <span>
-                Your membership, current credit balance, and payment activity.
-              </span>
+              <strong>Your digital resources</strong>
+              <span>Open your purchased files and download them securely.</span>
             </Link>
           </div>
         </section>

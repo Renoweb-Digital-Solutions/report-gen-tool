@@ -4,7 +4,7 @@
  * Server Actions return independently scoped catalog/membership/history sections;
  * wallet balances retain the existing authoritative credits API. No UI estimate,
  * water level, SDK callback or pending checkout changes membership or credits.
- * Native confirmation closes before Razorpay's iframe opens. Account changes,
+ * Plan selection navigates to the dedicated checkout. Account changes,
  * stale reads and unmounts clear private state; offline errors remain explicit.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -23,11 +23,10 @@ import {
   ShieldCheck,
   Sparkles,
   Wallet,
-  X,
 } from "lucide-react";
 import { getUserProfile } from "@/app/lib/api";
-import { getCreditBalance, refreshCredits } from "@/app/features/credits/api";
-import { getBillingSummary, getBillingHistory, startCheckout } from "./api";
+import { getCreditBalance } from "@/app/features/credits/api";
+import { getBillingSummary, getBillingHistory } from "./api";
 import {
   BillingHeader,
   LiquidBackdrop,
@@ -79,7 +78,7 @@ function Status({ row }) {
   );
 }
 
-/** Coordinate authenticated reads, native plan confirmation and hosted checkout. */
+/** Coordinate authenticated billing reads; checkout owns all new purchase intent. */
 export default function BillingSettings() {
   const router = useRouter();
   const [profile, setProfile] = useState(null);
@@ -88,11 +87,6 @@ export default function BillingSettings() {
   const [error, setError] = useState("");
   const [walletError, setWalletError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState(null);
-  const [phone, setPhone] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [checkoutError, setCheckoutError] = useState("");
   const [history, setHistory] = useState(null);
   const [historyError, setHistoryError] = useState("");
   const [historyBusy, setHistoryBusy] = useState(false);
@@ -101,8 +95,6 @@ export default function BillingSettings() {
   const live = useRef(false);
   const generation = useRef(0);
   const historyGeneration = useRef(0);
-  const submitting = useRef(false);
-  const dialog = useRef(null);
 
   // ========================================================================
   // # ACCOUNT-BOUND READ LIFECYCLE
@@ -154,7 +146,6 @@ export default function BillingSettings() {
       setSummary(null);
       setHistory(null);
       setWallet(null);
-      setSelected(null);
       setProfile(null);
       router.replace("/?login=true");
     };
@@ -182,11 +173,6 @@ export default function BillingSettings() {
     };
   }, [load, router]);
 
-  useEffect(() => {
-    if (selected && !dialog.current?.open) dialog.current?.showModal();
-    if (!selected && dialog.current?.open) dialog.current.close();
-  }, [selected]);
-
   /** Read one filtered activity page; this never starts or retries a payment. */
   async function loadHistory(page = 1, status = filter) {
     const sequence = ++historyGeneration.current;
@@ -208,51 +194,8 @@ export default function BillingSettings() {
     }
   }
 
-  // ========================================================================
-  // # CHECKOUT CONFIRMATION
-  // A synchronous ref prevents duplicate clicks before React renders busy state.
-  // Keep the native modal visible during preparation so slow SDK/network work
-  // has immediate feedback. The onReady hook releases the top layer just before
-  // the provider opens; otherwise a native dialog would cover its iframe.
-  // Dismissal keeps the in-memory pending checkout, never marks the plan active.
-  // ========================================================================
-  /** Submit one explicitly confirmed plan/contact intent and report its outcome. */
-  async function checkout(event) {
-    event.preventDefault();
-    if (!selected || submitting.current) return;
-    const plan = selected;
-    submitting.current = true;
-    setBusy(true);
-    setCheckoutError("");
-    setNotice("");
-    try {
-      const result = await startCheckout(plan.id, phone, {
-        /** Release the native top layer only when provider preparation finishes. */
-        onReady() {
-          dialog.current?.close();
-          if (live.current) setSelected(null);
-        },
-      });
-      if (live.current && result.status === "dismissed")
-        setNotice(
-          "Checkout closed. Choose the same plan to resume your pending checkout.",
-        );
-    } catch (failure) {
-      if (live.current) setCheckoutError(failure.message);
-    } finally {
-      submitting.current = false;
-      if (live.current) {
-        // # Errors or an already-completed pending purchase can finish without
-        // opening the SDK. Close preparation UI so notices remain visible.
-        dialog.current?.close();
-        setSelected(null);
-        setBusy(false);
-        refreshCredits();
-        load();
-      }
-    }
-  }
-
+  // # New purchases leave this read-only billing view. /checkout owns reviewed
+  // bundles, coupon and GST details before creating any provider reference.
   const current = summary?.subscription.data?.current;
   // # Visual fill follows the verified plan type; it never represents wallet usage.
   const currentLevel = planLevel(current);
@@ -278,20 +221,14 @@ export default function BillingSettings() {
             type="button"
             className={s.secondaryButton}
             onClick={load}
-            disabled={loading || busy || !profile}
+            disabled={loading || !profile}
           >
             <RefreshCw size={16} className={loading ? s.spin : ""} /> Refresh
             billing
           </button>
         </div>
         {error && <ErrorNote>{error}</ErrorNote>}
-        {checkoutError && <ErrorNote>{checkoutError}</ErrorNote>}
-        {notice && (
-          <div className={s.notice} role="status">
-            <ShieldCheck size={17} />
-            {notice}
-          </div>
-        )}
+
         <section
           className={s.overview}
           aria-label="Your current membership and credits"
@@ -490,21 +427,20 @@ export default function BillingSettings() {
                       : s.primaryButton
                   }
                   disabled={
-                    busy ||
                     loading ||
                     profile?.is_suspended ||
                     current?.planId === plan.id
                   }
                   onClick={() => {
-                    setSelected(plan);
-                    setCheckoutError("");
+                    // # Checkout owns bundle/coupon/GST selection before any Razorpay purchase.
+                    router.push(
+                      `/checkout?${new URLSearchParams({ planId: plan.id })}`,
+                    );
                   }}
                 >
                   {current?.planId === plan.id
                     ? "Your current plan"
-                    : busy
-                      ? "Checkout in progress"
-                      : "Choose this plan"}
+                    : "Choose this plan"}
                 </button>
               </article>
             ))}
@@ -693,104 +629,9 @@ export default function BillingSettings() {
         </section>
         <footer className={s.footer}>
           <ShieldCheck size={15} /> Built for clarity. Powered by Renoweb.
+          <Link href="/dashboard/downloads">Your downloads</Link>
         </footer>
       </main>
-      {/* # Dismissal during an in-flight purchase request could encourage a
-          duplicate retry. Keep the loading state until the request resolves. */}
-      <dialog
-        ref={dialog}
-        className={`${s.dialog} ${s.page}`}
-        onCancel={(event) => {
-          if (submitting.current) event.preventDefault();
-          else setSelected(null);
-        }}
-        onClose={() => setSelected(null)}
-        aria-labelledby="checkout-heading"
-      >
-        <form onSubmit={checkout}>
-          <button
-            type="button"
-            className={s.closeButton}
-            onClick={() => setSelected(null)}
-            aria-label="Close plan confirmation"
-            disabled={busy}
-          >
-            <X size={19} />
-          </button>
-          <span className={s.iconWell}>
-            <LockKeyhole size={22} />
-          </span>
-          <span className={s.eyebrow}>ONE LAST LOOK</span>
-          <h2 id="checkout-heading">
-            A new plan.
-            <br />A fresh perspective.
-          </h2>
-          <p>{selected?.name}</p>
-          <div className={s.confirmPrice}>
-            {money(selected?.amount, selected?.currency)}
-            <span>{cadence(selected)}</span>
-          </div>
-          <label className={s.phoneLabel} htmlFor="billing-phone">
-            Indian mobile number <span>+91</span>
-          </label>
-          <input
-            id="billing-phone"
-            disabled={busy}
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            pattern="[6-9][0-9]{9}"
-            maxLength={10}
-            required
-            value={phone}
-            onChange={(event) =>
-              setPhone(event.target.value.replace(/\D/g, ""))
-            }
-            placeholder="10-digit mobile number"
-            aria-describedby="phone-note"
-          />
-          <p id="phone-note" className={s.confirmNote}>
-            Checkout currently requires an Indian +91 mobile number.
-            International phone entry is not enabled.
-          </p>
-          <div className={s.confirmNotice}>
-            <ShieldCheck size={17} />
-            <span>
-              Plan changes follow the shared service's credit and rollover
-              rules. Review unused credits before switching. Payment
-              confirmation can arrive before credits are delivered.
-            </span>
-          </div>
-          {/* # Announce preparation immediately while retaining the entered plan
-              and number. A persistent text label also works with reduced motion. */}
-          {busy && (
-            <div className={s.checkoutLoading} role="status" aria-live="polite">
-              <Loader2 className={s.spin} size={21} aria-hidden="true" />
-              <div>
-                <strong>Opening secure checkout...</strong>
-                <p>Please wait. There is no need to submit again.</p>
-              </div>
-            </div>
-          )}
-          <button
-            className={s.primaryButton}
-            disabled={busy}
-            type="submit"
-            aria-busy={busy}
-          >
-            {busy ? (
-              <Loader2 className={s.spin} size={17} />
-            ) : (
-              <LockKeyhole size={16} />
-            )}{" "}
-            {busy ? "Preparing checkout..." : "Continue to secure checkout"}
-          </button>
-          <small>
-            Razorpay handles payment details. Flawdits never receives your full
-            card details.
-          </small>
-        </form>
-      </dialog>
     </div>
   );
 }

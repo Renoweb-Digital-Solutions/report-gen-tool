@@ -16,14 +16,23 @@ let sdkRequest = null;
 let pendingCheckout = null;
 let activeCheckoutCancel = null;
 let accessGeneration = 0;
+// # A checkout view can disappear while the SDK is loading. Its own generation
+// invalidates preparation without forcing a logout or discarding valid billing reads.
+let checkoutGeneration = 0;
+
+/** Invalidate this checkout view and close its modal, without replaying a purchase. */
+export function releaseCheckout() {
+  checkoutGeneration += 1;
+  activeCheckoutCancel?.();
+  activeCheckoutCancel = null;
+}
 
 /** Invalidate both cached access and an issuance response still in flight. */
 function clearBillingAccess() {
   access = null;
   accessGeneration += 1;
   pendingCheckout = null;
-  activeCheckoutCancel?.();
-  activeCheckoutCancel = null;
+  releaseCheckout();
 }
 
 // Authentication events outlive the settings component but not this JS module.
@@ -128,6 +137,8 @@ async function request(path, options = {}) {
         : "Billing could not be confirmed. Check your activity before retrying.",
     );
     error.status = response.status;
+    error.code = data?.code;
+    error.retryAfter = Number(data?.retryAfter) || 0;
     throw error;
   }
   return data;
@@ -228,15 +239,33 @@ function razorpaySdk() {
 
 /**
  * Open one approved purchase; return dismissal/failure separately from payment.
- * BillingSettings supplies onReady to close its native confirmation only after
- * SDK/capability/purchase preparation, immediately before the provider opens.
- * This optional UI hook cannot confirm payment or alter the purchase payload.
+ * /checkout supplies a fully reviewed basket. The optional onReady hook runs
+ * after SDK/capability/purchase preparation, immediately before the provider opens.
+ * It cannot confirm payment or alter the purchase payload; the checkout view's
+ * generation is checked again after the hook in case it navigates away.
  */
-export async function startCheckout(planId, phone, { onReady } = {}) {
-  const Razorpay = await razorpaySdk();
-  const credential = await billingAccess();
+export async function startCheckout(
+  planId,
+  phone,
+  { onReady, basket = {} } = {},
+) {
+  const operation = checkoutGeneration;
   const generation = accessGeneration;
-  const cacheKey = JSON.stringify([credential.userId, planId, phone]);
+  /** Navigation/logout invalidates all remaining preparation before any new POST. */
+  function assertActive() {
+    if (operation !== checkoutGeneration || generation !== accessGeneration)
+      throw new Error(
+        "Checkout was closed or your account changed. Reopen checkout to continue.",
+      );
+  }
+  const Razorpay = await razorpaySdk();
+  assertActive();
+  const credential = await billingAccess();
+  assertActive();
+  // # Coupon, bundle and invoice details define the purchase identity. Reopening
+  // a dismissed mandate is safe only for the exact same account and reviewed basket.
+  const purchase = { ...basket, planId, phone };
+  const cacheKey = JSON.stringify([credential.userId, purchase]);
   let checkout =
     pendingCheckout?.cacheKey === cacheKey ? pendingCheckout.receipt : null;
   if (checkout) {
@@ -245,6 +274,7 @@ export async function startCheckout(planId, phone, { onReady } = {}) {
     const status = await request(
       `/api/billing?${new URLSearchParams({ action: "status", kind: checkout.kind, id: checkout.id })}`,
     );
+    assertActive();
     if (status.paymentConfirmed) {
       window.location.assign(
         `/payment/success?${new URLSearchParams({ kind: checkout.kind, id: checkout.id })}`,
@@ -255,12 +285,17 @@ export async function startCheckout(planId, phone, { onReady } = {}) {
       checkout = null;
   }
   if (!checkout) {
+    // # No operation invalidated during SDK/auth/status preparation may reach a
+    // purchase POST. An already-dispatched purchase cannot be undone by navigation.
+    assertActive();
     checkout = await request("/api/billing", {
       method: "POST",
-      body: JSON.stringify({ planId, phone }),
+      body: JSON.stringify(purchase),
     });
+    assertActive();
     pendingCheckout = { cacheKey, receipt: checkout };
   }
+  assertActive();
   if (generation !== accessGeneration)
     throw new Error("Your account changed. Refresh billing.");
   if (
@@ -314,7 +349,10 @@ export async function startCheckout(planId, phone, { onReady } = {}) {
       // # A callback never confirms funds. Pass only owned purchase selectors to
       // the result page; the shared service must have webhook/ledger evidence.
       handler(result) {
-        if (generation !== accessGeneration) {
+        if (
+          generation !== accessGeneration ||
+          operation !== checkoutGeneration
+        ) {
           finish({ status: "cancelled" });
           return;
         }
@@ -343,9 +381,11 @@ export async function startCheckout(planId, phone, { onReady } = {}) {
     );
     activeCheckoutCancel = () => finish({ status: "cancelled" });
     try {
-      // # Native dialogs occupy the browser top layer above provider iframes.
-      // Release that layer only now, after preparation has visible feedback.
+      // # Check the view before and after any UI hook. A hook that navigates
+      // away must not open a provider iframe over the next page.
+      assertActive();
       onReady?.();
+      assertActive();
       gateway.open();
     } catch {
       finish(
@@ -356,4 +396,40 @@ export async function startCheckout(planId, phone, { onReady } = {}) {
       );
     }
   });
+}
+
+// ============================================================================
+// # DEDICATED CHECKOUT AND PURCHASED DIGITAL FILES
+// All prices are server previews; these helpers only forward intent and safe
+// selectors. Download POSTs are explicit actions and never retried automatically.
+// ============================================================================
+/** Load the plan, eligible bundles and initial authoritative price in one request. */
+export function getCheckoutContext(planId, signal) {
+  return request(
+    `/api/billing/checkout-context?${new URLSearchParams({ planId })}`,
+    { signal },
+  );
+}
+/** Recalculate plan/coupon/bundle/GST selections without creating a purchase. */
+export function previewCheckout(basket, signal) {
+  return request("/api/billing/checkout-preview", {
+    method: "POST",
+    body: JSON.stringify(basket),
+    signal,
+  });
+}
+/** List only digital files owned by the current authenticated account. */
+export function getPurchasedDownloads(signal) {
+  return request("/api/billing/downloads", { signal });
+}
+/** Obtain one short-lived URL after an explicit click; ownership stays server-side. */
+export function getPurchasedDownloadLink(entitlementId, signal) {
+  return request(
+    `/api/billing/downloads/${encodeURIComponent(entitlementId)}/link`,
+    {
+      method: "POST",
+      body: "{}",
+      signal,
+    },
+  );
 }

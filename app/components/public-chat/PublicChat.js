@@ -55,7 +55,7 @@ export default function PublicChat() {
   const excluded =
     !pathname ||
     // # Payment receipts are private surfaces; keep the public marketing widget off them.
-    ["/dashboard", "/admin", "/auth", "/payment"].some(
+    ["/dashboard", "/admin", "/auth", "/payment", "/checkout"].some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     );
 

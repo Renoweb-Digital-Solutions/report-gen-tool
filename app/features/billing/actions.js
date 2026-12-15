@@ -206,6 +206,9 @@ async function subscription(db, account) {
         _id: 0,
         subscriptionId: 1,
         planId: 1,
+        // # Pending checkout total includes optional resources; historical rows
+        // without this field retain their original plan-only amount fallback.
+        totalCheckoutAmount: 1,
         planAmount: 1,
         planCurrency: 1,
         status: 1,
@@ -229,7 +232,9 @@ async function subscription(db, account) {
       id: pendingRecord.subscriptionId,
       planId: pendingRecord.planId,
       name: pendingPlan?.name || pendingRecord.planId,
-      amount: number(pendingRecord.planAmount),
+      amount: number(
+        pendingRecord.totalCheckoutAmount ?? pendingRecord.planAmount,
+      ),
       currency: pendingRecord.planCurrency || null,
       status: pendingRecord.status,
       authStatus: pendingRecord.authStatus,
@@ -386,7 +391,11 @@ function pendingCheckoutStages(account, kind) {
         [reference]: 1,
         resolvedPlanId: "$planId",
         createdAt: 1,
-        amount: subscription ? "$planAmount" : "$orderAmount",
+        // # This is unpaid basket intent, so show the full first-cycle quote.
+        // Renewal membership values and paid ledger amounts remain separate.
+        amount: subscription
+          ? { $ifNull: ["$totalCheckoutAmount", "$planAmount"] }
+          : "$orderAmount",
         currency: subscription ? "$planCurrency" : "$orderCurrency",
         status: { $literal: "PENDING" },
         type: {

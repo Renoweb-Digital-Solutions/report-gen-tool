@@ -61,7 +61,7 @@ export default function RootLayout({ children }) {
                     theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
                   }
                   var path = window.location.pathname;
-                  var inScope = path.startsWith('/dashboard') || path.startsWith('/payment') || (path.startsWith('/admin') && path !== '/admin/login');
+                  var inScope = path.startsWith('/dashboard') || path.startsWith('/payment') || path.startsWith('/checkout') || (path.startsWith('/admin') && path !== '/admin/login');
                   if (theme === 'dark' && inScope) {
                     document.documentElement.setAttribute('data-theme', 'dark');
                     document.documentElement.classList.add('dark');

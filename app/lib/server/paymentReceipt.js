@@ -6,6 +6,7 @@
  * No write, raw gateway payload, customer contact or credit grant is exposed.
  */
 import "server-only";
+import { receiptInvoice } from "./receiptInvoice";
 import { billingIdentity } from "./billingIdentity";
 import { billingCheckoutProxy } from "./billingCheckout";
 import { paymentReadDatabase } from "./paymentReadDatabase";
@@ -73,6 +74,8 @@ export async function paymentReceipt(request) {
         status: 1,
         rzpSubscriptionId: 1,
         rzpOrderId: 1,
+        // # First-cycle total includes optional resources; renewal keeps planAmount separate.
+        totalCheckoutAmount: 1,
         planAmount: 1,
         planCurrency: 1,
         orderAmount: 1,
@@ -86,6 +89,40 @@ export async function paymentReceipt(request) {
   );
   if (!purchase) throw new BillingError("Payment reference not found.", 404);
 
+  // ========================================================================
+  // # Match the service's two supported ledger identifiers.
+  // subscription.authenticated can omit the payment entity. For discounted or
+  // add-on upfront purchases the service then records the paid first cycle as
+  // rzp_pay_<internal subscriptionId>_c1, rather than the SDK's pay_* identifier.
+  // Restrict this compatibility branch to that exact first-cycle identifier AND
+  // its stored authenticated webhook for this purchase's provider subscription.
+  // The URL paymentId is only a selector; it cannot replace positive ledger
+  // evidence or the live FastAPI confirmation/ownership checks above and below.
+  // Never copy the callback ID onto the synthetic receipt as a verified ID.
+  // ========================================================================
+  const paymentSelector = paymentId
+    ? {
+        $and: [
+          {
+            $or: [
+              { paymentId },
+              ...(subscription &&
+              /^sub_[A-Za-z0-9]{1,100}$/.test(purchase.rzpSubscriptionId || "")
+                ? [
+                    {
+                      paymentId: `rzp_pay_${id}_c1`,
+                      "rawPayload.event": "subscription.authenticated",
+                      "rawPayload.payload.subscription.entity.id":
+                        purchase.rzpSubscriptionId,
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ],
+      }
+    : {};
+
   const [transaction, plan] = await Promise.all([
     db.collection("payment_transactions").findOne(
       {
@@ -95,7 +132,7 @@ export async function paymentReceipt(request) {
         status: { $in: ["SUCCESS", "PAID", "COMPLETED"] },
         // # Zero-value mandate authorizations are not paid plan purchases.
         amount: { $gt: 0 },
-        ...(paymentId ? { paymentId } : {}),
+        ...paymentSelector,
       },
       {
         ...options,
@@ -138,6 +175,11 @@ export async function paymentReceipt(request) {
     finite(transaction?.amount) > 0 &&
     ["INR", "USD", "EUR"].includes(transaction?.currency) &&
     transaction.currency === purchaseCurrency;
+  // # Invoice details are joined only after payment is verified. Bind to this
+  // exact transaction so renewals never inherit first-cycle coupons or add-ons.
+  const invoice = confirmed
+    ? await receiptInvoice(db, account.id, "FLAWDITS", id, transaction)
+    : null;
   const failed =
     !confirmed &&
     ["FAILED", "EXPIRED", "CANCELLED", "DECLINED", "COMPLETED"].includes(
@@ -154,6 +196,7 @@ export async function paymentReceipt(request) {
   return {
     status: confirmed ? "success" : failed ? "failed" : "pending",
     receipt: {
+      invoice,
       reference: id,
       kind,
       providerReference: /^(?:sub|order)_[A-Za-z0-9]{1,100}$/.test(
@@ -168,7 +211,9 @@ export async function paymentReceipt(request) {
           : null,
       amountPaid: confirmed ? finite(transaction.amount) : null,
       expectedAmount: finite(
-        subscription ? purchase.planAmount : purchase.orderAmount,
+        subscription
+          ? (purchase.totalCheckoutAmount ?? purchase.planAmount)
+          : purchase.orderAmount,
       ),
       currency: text(
         confirmed

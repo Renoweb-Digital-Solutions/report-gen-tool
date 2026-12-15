@@ -16,7 +16,9 @@ const ThemeContext = createContext({
 });
 
 // # Payment receipts use the same persisted light/dark preference as billing.
-export const IN_SCOPE_PATHS = ["/dashboard", "/admin", "/payment"];
+// # Checkout inherits the saved billing theme; public marketing routes keep their
+// original theme behavior. Keep RootLayout's initial-paint scope in sync.
+export const IN_SCOPE_PATHS = ["/dashboard", "/admin", "/payment", "/checkout"];
 
 export function isPathInScope(pathname) {
   if (!pathname) return false;
