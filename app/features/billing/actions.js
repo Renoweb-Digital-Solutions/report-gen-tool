@@ -162,6 +162,7 @@ async function subscription(db, account) {
             subscriptionId: 1,
             planId: 1,
             planAmount: 1,
+            isDiscountedFirstCycle: 1,
             planCurrency: 1,
             creditsPerCycle: 1,
             status: 1,
@@ -246,9 +247,11 @@ async function subscription(db, account) {
   }
   if (!sub) return { current: null, pending };
   const plan = await db.collection("plans").findOne(
-    { planId: sub.planId, application: "FLAWDITS" },
+    { planId: sub.planId, application: "FLAWDITS", currency: sub.planCurrency },
     {
       projection: {
+        // # This is the regular plan price in the subscription currency.
+        amount: 1,
         name: 1,
         billingType: 1,
         intervalType: 1,
@@ -265,7 +268,18 @@ async function subscription(db, account) {
       id: sub.subscriptionId,
       planId: sub.planId,
       name: plan?.name || sub.planId,
-      amount: number(sub.planAmount),
+      // # Membership pricing describes the regular catalog plan, not the
+      // first-cycle payment. The payment service persists a coupon-reduced
+      // planAmount (e.g. 800 instead of 999) on discounted subscriptions.
+      // Keep ledger/receipt values unchanged. A missing catalog row must not
+      // turn that temporary discount into a claimed recurring price.
+      amount:
+        sub.isFreeTier === true || sub.planAmount === 0
+          ? 0
+          : (number(plan?.amount) ??
+            (sub.isDiscountedFirstCycle === true
+              ? null
+              : number(sub.planAmount))),
       currency: sub.planCurrency || null,
       creditsPerCycle: number(sub.creditsPerCycle),
       status: sub.status,

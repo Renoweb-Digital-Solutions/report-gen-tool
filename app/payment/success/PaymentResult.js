@@ -10,11 +10,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ReceiptBreakdown from "./ReceiptBreakdown";
+import InvoiceDownload from "@/app/components/billing/InvoiceDownload";
 import {
   Check,
   CheckCheck,
   Copy,
   CreditCard,
+  // # The purchased-files next-step card still renders this icon independently
+  // of the invoice button; keep its import when replacing receipt download UI.
   Download,
   Layers3,
   Loader2,
@@ -24,10 +27,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import {
-  readPaymentReceipt,
-  downloadPaymentReceipt,
-} from "@/app/features/billing/api";
+import { readPaymentReceipt } from "@/app/features/billing/api";
 import {
   BillingHeader,
   StoreCard,
@@ -99,76 +99,6 @@ export default function PaymentResult({
   const [error, setError] = useState("");
   const [manual, setManual] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState("");
-  const downloadingRef = useRef(false);
-  const downloadRequest = useRef(null);
-  const downloadUrl = useRef(null);
-  const downloadTimer = useRef(null);
-
-  // # Export resources belong to this receipt/account view. Stop network work
-  // and revoke temporary blob URLs on reference change, logout and unmount.
-  useEffect(() => {
-    /** Cancel only the read-only export; the purchase itself is never changed. */
-    function clearDownload() {
-      downloadRequest.current?.abort();
-      clearTimeout(downloadTimer.current);
-      if (downloadUrl.current) URL.revokeObjectURL(downloadUrl.current);
-      downloadUrl.current = null;
-      downloadingRef.current = false;
-    }
-    setDownloading(false);
-    setDownloadError("");
-    window.addEventListener("auth-expired", clearDownload);
-    return () => {
-      clearDownload();
-      window.removeEventListener("auth-expired", clearDownload);
-    };
-  }, [key]);
-
-  /** Download a freshly verified server PDF, keeping failures separate from payment status. */
-  async function downloadReceipt() {
-    if (downloadingRef.current) return;
-    const controller = new AbortController();
-    downloadRequest.current = controller;
-    downloadingRef.current = true;
-    setDownloading(true);
-    setDownloadError("");
-    try {
-      const blob = await downloadPaymentReceipt(kind, reference, paymentId, {
-        preview: Boolean(previewReceipt),
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      clearTimeout(downloadTimer.current);
-      if (downloadUrl.current) URL.revokeObjectURL(downloadUrl.current);
-      const url = URL.createObjectURL(blob);
-      downloadUrl.current = url;
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `flawdits-${previewReceipt ? "preview-" : ""}receipt-${reference.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 100)}.pdf`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      // # Delay revocation briefly so the browser can begin its download, then
-      // release the PDF buffer instead of retaining it for the page's lifetime.
-      downloadTimer.current = setTimeout(() => {
-        URL.revokeObjectURL(url);
-        if (downloadUrl.current === url) downloadUrl.current = null;
-      }, 1500);
-    } catch (failure) {
-      if (!controller.signal.aborted)
-        setDownloadError(
-          failure.message || "Your receipt could not be downloaded.",
-        );
-    } finally {
-      if (downloadRequest.current === controller) {
-        downloadingRef.current = false;
-        if (!controller.signal.aborted) setDownloading(false);
-      }
-    }
-  }
-
   // ========================================================================
   // # BOUNDED READ-ONLY VERIFICATION
   // Read immediately, then every five seconds while pending. Every request has
@@ -475,23 +405,13 @@ export default function PaymentResult({
             </div>
           )}
           <div className={s.receiptActions}>
-            {/* # Only verified success (or the labeled server preview) exports a
-                receipt. The endpoint rechecks payment and ignores client facts. */}
-            {success && (
-              <button
-                type="button"
-                className={b.secondaryButton}
-                onClick={downloadReceipt}
-                disabled={downloading}
-                aria-busy={downloading}
-              >
-                {downloading ? (
-                  <Loader2 size={16} className={b.spin} />
-                ) : (
-                  <Download size={16} />
-                )}
-                {downloading ? "Preparing PDF..." : "Download receipt"}
-              </button>
+            {/* # A real paid ledger selects its own invoice. Synthetic preview
+                never consumes quota or claims a real downloadable invoice. */}
+            {success && !previewReceipt && receipt?.transactionReference && (
+              <InvoiceDownload
+                paymentReference={receipt.transactionReference}
+                showHint={false}
+              />
             )}
             {state === "signedout" ? (
               <Link href="/?login=true" className={b.primaryButton}>
@@ -513,14 +433,16 @@ export default function PaymentResult({
               </button>
             )}
           </div>
-          {downloadError && (
-            <div className={b.error} role="alert">
-              {downloadError}
-            </div>
+          {/* # Shared helper belongs below the complete button row so download
+              metadata never changes the height of neighboring actions. */}
+          {success && !previewReceipt && (
+            <p className={s.downloadHint}>
+              Secure invoice link. Daily download limits apply.
+            </p>
           )}
           <div className={s.privateNote}>
             <LockKeyhole size={13} />
-            Private to your account ? no charge is created by verification
+            Private to your account. No charge is created by verification.
           </div>
         </section>
         <section

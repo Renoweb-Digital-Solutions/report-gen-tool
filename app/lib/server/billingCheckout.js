@@ -19,7 +19,11 @@ function reject(status, detail, code, retryAfter) {
       ? retryAfter
       : undefined;
   return Response.json(
-    { detail, ...(code ? { code } : {}), ...(wait ? { retryAfter: wait } : {}) },
+    {
+      detail,
+      ...(code ? { code } : {}),
+      ...(wait ? { retryAfter: wait } : {}),
+    },
     {
       status,
       headers: {
@@ -99,10 +103,11 @@ export async function billingCheckoutProxy(
       const input = await readInput(request);
       if (!input || typeof input !== "object" || Array.isArray(input))
         return reject(422, "Invalid checkout settings.");
-      if (operation === "download-link") {
+      if (["download-link", "invoice-link"].includes(operation)) {
         if (!REFERENCE.test(id) || Object.keys(input).length)
           return reject(422, "Invalid download reference.");
-        path = `downloads/${encodeURIComponent(id)}/link`;
+        // # Invoice links consume quota only after an explicit same-origin POST.
+        path = `${operation === "invoice-link" ? "invoices" : "downloads"}/${encodeURIComponent(id)}/link`;
         body = {};
       } else {
         const purchase = operation === "billing";

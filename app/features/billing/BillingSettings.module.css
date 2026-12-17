@@ -1541,3 +1541,11 @@
   margin: 4px 0 0;
   font-size: 0.8rem;
 }
+
+/* # Keep invoice and detail actions aligned within the history action column. */
+.rowActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}

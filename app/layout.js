@@ -1,4 +1,5 @@
 import { DM_Sans, Oswald } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { AnalyticsProvider } from "./components/AnalyticsProvider";
 import CookieBanner from "./components/CookieBanner";
@@ -48,9 +49,13 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
     >
       <head>
-        {/* # Include private payment routes in the initial theme before paint to
-            avoid a light flash when a dark-mode customer returns from checkout. */}
-        <script
+        {/* # Next owns early script execution across initial render and client
+            navigation. A raw script rendered during navigation triggers React's
+            inert-script warning. Keep this stable ID and beforeInteractive
+            strategy so the saved billing/checkout theme is applied before hydration. */}
+        <Script
+          id="flawdits-initial-theme"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               (function() {

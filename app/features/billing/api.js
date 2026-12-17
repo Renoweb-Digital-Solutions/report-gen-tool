@@ -152,54 +152,6 @@ export function readPaymentReceipt(kind, id, paymentId, signal) {
 }
 
 // ============================================================================
-// # VERIFIED RECEIPT PDF DOWNLOAD
-// Download is a read-only export, never a payment retry. The server reconstructs
-// the receipt from owned records instead of accepting browser receipt fields.
-// The fixed development preview remains downloadable without a real payment.
-// ============================================================================
-/** Fetch a PDF attachment while rejecting stale account responses and unsafe MIME types. */
-export async function downloadPaymentReceipt(
-  kind,
-  id,
-  paymentId,
-  { preview = false, signal } = {},
-) {
-  const fictional = preview && process.env.NODE_ENV === "development";
-  const query = new URLSearchParams(
-    fictional ? { preview: "1" } : { kind, id },
-  );
-  if (!fictional && paymentId) query.set("paymentId", paymentId);
-  const credential = fictional ? null : await billingAccess();
-  const generation = accessGeneration;
-  const timeout = AbortSignal.timeout(60000);
-  const response = await fetch(`/api/billing/receipt/pdf?${query}`, {
-    cache: "no-store",
-    credentials: "same-origin",
-    headers: credential ? { Authorization: `Bearer ${credential.token}` } : {},
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  });
-  if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    if (response.status === 401) access = null;
-    throw new Error(
-      typeof data?.detail === "string"
-        ? data.detail
-        : "Your receipt could not be downloaded. Please try again.",
-    );
-  }
-  if (!response.headers.get("content-type")?.startsWith("application/pdf"))
-    throw new Error("The receipt download was not a PDF. Please try again.");
-  const blob = await response.blob();
-  // # Logout/account switching may occur during generation or transfer. Never
-  // deliver a completed old account's response into the new account's screen.
-  if (!fictional && generation !== accessGeneration)
-    throw new Error(
-      "Your account changed. Reopen the receipt before downloading.",
-    );
-  return blob;
-}
-
-// ============================================================================
 // # RAZORPAY STANDARD CHECKOUT
 // Download the fixed official SDK before creating a purchase. A dismissed checkout
 // is reused for the same account/plan/contact in this tab; this is not durable or
@@ -432,4 +384,40 @@ export function getPurchasedDownloadLink(entitlementId, signal) {
       signal,
     },
   );
+}
+
+/** # Issue exactly one quota-consuming invoice link for the current session.
+ * No automatic retry: timeout may mean the service already counted the request.
+ * Clear stale capabilities and reject responses arriving after account changes.
+ */
+export async function getInvoiceDownloadLink(paymentReference, signal) {
+  const credential = await billingAccess();
+  const generation = accessGeneration;
+  const response = await fetch(
+    `/api/billing/invoices/${encodeURIComponent(paymentReference)}/link`,
+    {
+      method: "POST",
+      body: "{}",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${credential.token}`,
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
+    },
+  );
+  const data = await response.json().catch(() => null);
+  if (generation !== accessGeneration)
+    throw new Error("Your account changed. Reopen billing.");
+  if (!response.ok || !data) {
+    const error = new Error(
+      data?.detail || "Invoice download is temporarily unavailable.",
+    );
+    error.code = data?.code;
+    error.status = response.status;
+    if (response.status === 401) clearBillingAccess();
+    throw error;
+  }
+  return data;
 }

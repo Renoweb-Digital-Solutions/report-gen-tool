@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import InvoiceDownload from "@/app/components/billing/InvoiceDownload";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -566,14 +567,28 @@ export default function BillingSettings() {
                       <Status row={row} />
                     </td>
                     <td>
-                      {(row.subscriptionId || row.orderId) && (
-                        <Link
-                          className={s.textLink}
-                          href={`/payment/success?${new URLSearchParams({ kind: row.subscriptionId ? "subscriptions" : "orders", id: row.subscriptionId || row.orderId, ...(/^pay_[A-Za-z0-9]+$/.test(row.paymentId || "") ? { paymentId: row.paymentId } : {}) })}`}
-                        >
-                          View details
-                        </Link>
-                      )}
+                      <div className={s.rowActions}>
+                        {/* # An explicit action alone issues a quota-counted URL. */}
+                        {!row.isCheckout &&
+                          row.amount > 0 &&
+                          row.paymentId &&
+                          ["SUCCESS", "PAID", "COMPLETED"].includes(
+                            row.status,
+                          ) && (
+                            <InvoiceDownload
+                              paymentReference={row.paymentId}
+                              compact
+                            />
+                          )}
+                        {(row.subscriptionId || row.orderId) && (
+                          <Link
+                            className={s.textLink}
+                            href={`/payment/success?${new URLSearchParams({ kind: row.subscriptionId ? "subscriptions" : "orders", id: row.subscriptionId || row.orderId, ...(/^pay_[A-Za-z0-9]+$/.test(row.paymentId || "") ? { paymentId: row.paymentId } : {}) })}`}
+                          >
+                            View details
+                          </Link>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

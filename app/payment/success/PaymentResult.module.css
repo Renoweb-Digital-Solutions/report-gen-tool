@@ -223,12 +223,68 @@
   font-size: 0.8125rem;
   margin: 4px 0 0;
 }
+/* # Receipt actions use one baseline and a consistent 46px control height.
+   The invoice control owns independent errors; align-start prevents that text
+   from stretching the billing/recheck actions into oversized tiles. */
 .receiptActions {
   display: flex;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 10px;
   justify-content: center;
   flex-wrap: wrap;
-  margin: 25px 0 16px;
+  margin: 28px 0 12px;
+}
+.receiptActions > div {
+  margin: 0;
+}
+.receiptActions > a,
+.receiptActions > button,
+.receiptActions > div > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+/* # Rechecking is a secondary read action: keep it visually quieter than the
+   filled billing destination and outlined invoice button. Behavior is unchanged. */
+.receiptActions > button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--bill-muted);
+  box-shadow: none;
+}
+.receiptActions > button:hover:not(:disabled) {
+  color: var(--bill-ink);
+  background: var(--bill-accent-soft);
+  transform: none;
+}
+.downloadHint {
+  margin: 0 0 18px;
+  text-align: center;
+  color: var(--bill-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 580px) {
+  .receiptActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .receiptActions > div {
+    max-width: none;
+  }
+  .receiptActions > a,
+  .receiptActions > button,
+  .receiptActions > div > button {
+    width: 100%;
+  }
 }
 .privateNote {
   display: flex;
