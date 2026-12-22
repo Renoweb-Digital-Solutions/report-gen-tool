@@ -1,4 +1,4 @@
-import { DM_Sans, Oswald } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AnalyticsProvider } from "./components/AnalyticsProvider";
 import CookieBanner from "./components/CookieBanner";
@@ -12,18 +12,46 @@ import {
   SITE_URL,
 } from "./lib/seo";
 
-// Self-hosted via next/font — no @import needed in CSS, zero layout shift
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  style: ["normal", "italic"],
+// ============================================================================
+// SITE FONTS (COMMITTED FILES, NO BUILD-TIME DOWNLOAD)
+// DM Sans (body) and Oswald (display) are loaded with next/font/local from the
+// .woff2 files in app/fonts/ instead of next/font/google.
+//
+// WHY: next/font/google downloads the font CSS from Google during every build.
+// Google sometimes answers with extensionless "/l/font?kit=...&..." URLs, which
+// Next.js 16.2.x under Turbopack cannot parse ("next/font/google queries have
+// exactly one entry"), so Vercel builds failed at random on unchanged code
+// (vercel/next.js#99114). Committed files make builds deterministic and remove
+// the network dependency. Do not switch back to next/font/google unless Next.js
+// is upgraded to a release containing that fix.
+//
+// FILES: each file is Google's own "latin" subset of the variable font (one
+// file covers every weight in its range), fetched from fonts.gstatic.com:
+// DM Sans v17 normal + italic, Oswald v57. This is the same subset the old
+// next/font/google config requested (subsets: ["latin"]). Characters outside
+// it (e.g. Polish/Czech letters, the rupee sign) fall back to the next family
+// in --font-primary / --font-display in globals.css; the site copy currently
+// uses none of them.
+//
+// INVARIANTS: the CSS variable names must stay "--font-dm-sans" and
+// "--font-big-shoulders" (the latter is historical; it now holds Oswald)
+// because globals.css and PublicChat.module.css read them. next/font/local
+// still self-hosts with hashed URLs, preloads the files and generates a
+// size-adjusted Arial fallback, so swapping in has no layout shift change.
+// ============================================================================
+const dmSans = localFont({
+  src: [
+    // Weight ranges mirror the weights the site used before (300-700); the
+    // variable file interpolates every weight in between.
+    { path: "./fonts/DMSans-Latin-Variable.woff2", weight: "300 700", style: "normal" },
+    { path: "./fonts/DMSans-Italic-Latin-Variable.woff2", weight: "300 700", style: "italic" },
+  ],
   variable: "--font-dm-sans",
   display: "swap",
 });
 
-const oswald = Oswald({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const oswald = localFont({
+  src: [{ path: "./fonts/Oswald-Latin-Variable.woff2", weight: "400 700", style: "normal" }],
   variable: "--font-big-shoulders", // Keeping the CSS variable name identical to prevent breaking globals.css
   display: "swap",
 });
