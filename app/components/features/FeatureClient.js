@@ -25,7 +25,8 @@ import {
   MonitorSmartphone,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import Script from "next/script";
+import { Collapse } from "../ui/Collapse";
+import { JsonLd } from "../seo/JsonLd";
 
 import { FEATURES } from "../../data/features";
 import AuthModal from "../AuthModal";
@@ -168,11 +169,7 @@ export default function FeatureClient({ initialSlug = "full-report" }) {
           onClose={() => setShowAuthModal(false)}
         />
       )}
-      <Script
-        id="feature-faq-schema"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-      />
+      {schema.mainEntity.length > 0 && <JsonLd data={schema} />}
 
       {isModule && (
         // # The fixed public header is 7rem: a 2rem banner plus 5rem navigation.
@@ -547,37 +544,24 @@ export default function FeatureClient({ initialSlug = "full-report" }) {
                         <ChevronDown size={20} />
                       </motion.div>
                     </button>
-                    <AnimatePresence initial={false}>
-                      {openFaqIndex === idx && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{
-                            type: "spring",
-                            stiffness: 200,
-                            damping: 20,
-                          }}
-                        >
-                          <div className="px-6 pb-6 text-brandInk/70 text-sm md:text-base leading-relaxed">
-                            {faq.a}
-                            {faq.links && (
-                              <div className="flex flex-wrap gap-4 mt-4">
-                                {faq.links.map((link) => (
-                                  <Link
-                                    key={link.href}
-                                    href={link.href}
-                                    className="font-bold text-brandDeep hover:underline"
-                                  >
-                                    {link.label} →
-                                  </Link>
-                                ))}
-                              </div>
-                            )}
+                    <Collapse open={openFaqIndex === idx}>
+                      <div className="px-6 pb-6 text-brandInk/70 text-sm md:text-base leading-relaxed">
+                        {faq.a}
+                        {faq.links && (
+                          <div className="flex flex-wrap gap-4 mt-4">
+                            {faq.links.map((link) => (
+                              <Link
+                                key={link.href}
+                                href={link.href}
+                                className="font-bold text-brandDeep hover:underline"
+                              >
+                                {link.label} →
+                              </Link>
+                            ))}
                           </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                        )}
+                      </div>
+                    </Collapse>
                   </div>
                 ))}
               </div>

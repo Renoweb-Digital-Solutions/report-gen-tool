@@ -6,8 +6,8 @@ export const SOLUTIONS = {
     eyebrow: 'Agency Workflow & Prospecting',
     seo: {
       url: 'https://flawdits.com/for-agencies',
-      metaTitle: 'Flawdits for Agencies: White Label Digital Audit Reports',
-      metaDescription: 'Win more clients with branded, white label digital presence audit reports built for agency prospecting, onboarding and reporting workflows.',
+      metaTitle: 'White Label Audit Reports for Agencies | Flawdits',
+      metaDescription: 'Send prospects and clients branded audit reports covering SEO, GBP, social and AI visibility. Your logo and colours, generated in minutes.',
       primaryKeyword: 'white label digital audit tool for agencies',
     },
     hero: {
@@ -74,8 +74,8 @@ export const SOLUTIONS = {
     eyebrow: 'Solo Consultant Solution',
     seo: {
       url: 'https://flawdits.com/for-freelancers-consultants',
-      metaTitle: 'Flawdits for Freelancers & Consultants: Client Audit Reports',
-      metaDescription: 'Create polished, branded digital audit reports as a freelance consultant — no dev team or design skills required.',
+      metaTitle: 'Client Audit Reports for Freelancers | Flawdits',
+      metaDescription: 'Win and keep clients with polished audit reports on SEO, Google Business Profile, Instagram and LinkedIn. No designer or template building needed.',
       primaryKeyword: 'digital audit tool for freelancers',
     },
     hero: {
@@ -138,8 +138,8 @@ export const SOLUTIONS = {
     eyebrow: 'Free Tier & DIY Marketers',
     seo: {
       url: 'https://flawdits.com/free-website-audit',
-      metaTitle: 'Free Website Audit Tool Instant SEO & Health Check | Flawdits',
-      metaDescription: 'Run a free website audit in seconds and get an instant SEO, performance and health score — no credit card required.',
+      metaTitle: 'Free Website Audit Tool: Instant SEO Report | Flawdits',
+      metaDescription: 'Enter a URL and get a free website audit: SEO health grade, Core Web Vitals, backlinks and AI-readiness checks with a prioritised fix list. No card needed.',
       primaryKeyword: 'free website audit tool',
     },
     hero: {
@@ -205,8 +205,8 @@ export const SOLUTIONS = {
     eyebrow: 'Platform Comparison',
     seo: {
       url: 'https://flawdits.com/compare/flawdits-vs-vendasta-snapshot-report',
-      metaTitle: 'Flawdits vs Vendasta Snapshot Report: Which Audit Tool Is Better?',
-      metaDescription: 'Compare Flawdits and Vendasta Snapshot Report on pricing, modules, AI visibility scoring and ease of use for agencies.',
+      metaTitle: 'Vendasta Snapshot Report Alternative | Flawdits',
+      metaDescription: 'Looking for a Vendasta Snapshot Report alternative? Compare modules, AI visibility scoring, white-label options and pricing with Flawdits.',
       primaryKeyword: 'Flawdits vs Vendasta Snapshot Report',
     },
     hero: {

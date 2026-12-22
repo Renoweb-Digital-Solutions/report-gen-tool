@@ -2,9 +2,9 @@ import ContactPage from "../components/resources/ContactPage";
 import { resourceMetadata } from "../data/resources";
 
 export const metadata = resourceMetadata({
-  title: "Contact Us | Flawdits",
+  title: "Contact Flawdits: Sales, Support & Agency Enquiries",
   description:
-    "Find your starting point with Flawdits. Explore help, agency information, and press resources.",
+    "Reach the Flawdits team for product support, white-label agency plans, partnerships or press enquiries.",
   path: "/contact",
 });
 

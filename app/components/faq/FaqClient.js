@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { ChevronDown, Search, Layers, ShieldCheck, Play, Hexagon, Triangle, Circle, Square } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import Script from 'next/script';
+import { motion } from 'framer-motion';
+import { Collapse } from '../ui/Collapse';
+import { JsonLd } from '../seo/JsonLd';
 
 import AuthModal from '../AuthModal';
 import { ScrollReveal } from '../home/ScrollReveal';
@@ -72,7 +73,7 @@ export default function FaqClient() {
   return (
     <div className="min-h-screen bg-white text-brandInk font-sans overflow-x-hidden selection:bg-brandCyan/20">
       {showAuthModal && <AuthModal onSuccess={() => router.push('/dashboard')} onClose={() => setShowAuthModal(false)} />}
-      <Script id="faq-page-schema" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <JsonLd data={schema} />
 
       <Navbar />
 
@@ -230,21 +231,11 @@ export default function FaqClient() {
                                 className={`flex-shrink-0 text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180 text-brandDeep' : ''}`}
                               />
                             </button>
-                            <AnimatePresence>
-                              {isOpen && (
-                                <motion.div
-                                  initial={{ height: 0, opacity: 0 }}
-                                  animate={{ height: 'auto', opacity: 1 }}
-                                  exit={{ height: 0, opacity: 0 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="overflow-hidden"
-                                >
-                                  <div className="pb-6 text-gray-600 leading-relaxed text-sm pr-12">
-                                    {faq.a}
-                                  </div>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
+                            <Collapse open={isOpen} transition={{ duration: 0.2 }}>
+                              <div className="pb-6 text-gray-600 leading-relaxed text-sm pr-12">
+                                {faq.a}
+                              </div>
+                            </Collapse>
                           </div>
                         );
                       })}

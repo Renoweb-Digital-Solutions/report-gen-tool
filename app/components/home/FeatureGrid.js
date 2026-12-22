@@ -10,7 +10,7 @@ const MODULES = [
   { icon: Globe, title: 'Website Anatomy', desc: 'Technical SEO, Core Web Vitals, and backlink health.', color: '#308fef', url: '/website-anatomy', span: 'md:col-span-2 lg:col-span-2' },
   { icon: MapPin, title: 'GMB Audit', desc: 'Google Business Profile completeness and local visibility.', color: '#4460ef', url: '/gmb-audit', span: 'col-span-1' },
   { icon: Camera, title: 'Instagram Audit', desc: 'Engagement, posting consistency, and content funnel.', color: '#4ec8ef', url: '/instagram-audit', span: 'col-span-1' },
-  { icon: Briefcase, title: 'LinkedIn Company', desc: 'Company page performance and thought leadership.', color: '#023dbb', url: '/linkedin-company-audit', span: 'md:col-span-2 lg:col-span-1' },
+  { icon: Briefcase, title: 'LinkedIn Company', desc: 'Company page performance and thought leadership.', color: '#023dbb', url: '/linkedin-audit', span: 'md:col-span-2 lg:col-span-1' },
   { icon: Users, title: 'LinkedIn Personal', desc: 'Personal profile posts, engagement, and TOFU/MOFU/BOFU funnel mix.', color: '#10b981', url: '/linkedin-personal-audit', span: 'col-span-1' },
   { icon: Palette, title: 'Visual Brand Match', desc: 'Cross-platform brand consistency scoring.', color: '#ffc857', url: '/visual-brand-match', span: 'col-span-1' },
   { icon: Sparkles, title: 'AI Visibility Audit', desc: 'Brand discoverability in ChatGPT and AI search.', color: '#9d4edd', url: '/ai-visibility-audit', span: 'md:col-span-2 lg:col-span-1' },
