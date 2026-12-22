@@ -2,6 +2,7 @@
 // Entries are intentionally empty until real articles and announcements exist.
 // Add approved content here later, or pass the same shape from a future content
 // source. Never create example articles just to fill the public empty state.
+import { pageMetadata } from "../lib/seo";
 /** @typedef {{ id: string, title: string, summary: string, href: string, dateLabel?: string }} ResourceEntry */
 /** @type {ResourceEntry[]} */
 export const BLOG_ARTICLES = [];
@@ -50,16 +51,5 @@ export const CONTACT_DETAILS = { email: null, phone: null, address: null };
 
 // # Metadata follows the same canonical/Open Graph pattern as existing pages.
 export function resourceMetadata({ title, description, path }) {
-  return {
-    title,
-    description,
-    alternates: { canonical: `https://flawdits.com${path}` },
-    openGraph: {
-      title,
-      description,
-      url: `https://flawdits.com${path}`,
-      siteName: "Flawdits",
-      type: "website",
-    },
-  };
+  return pageMetadata({ title, description, path });
 }

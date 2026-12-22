@@ -4,25 +4,17 @@
  * content live in GlossaryClient and app/data/glossary.js. No backend is used.
  */
 import GlossaryClient from "../components/glossary/GlossaryClient";
+import { pageMetadata } from "../lib/seo";
 
 // ============================================================================
 // SEARCH AND SHARING METADATA
 // Keep the canonical URL aligned with the public navigation destination.
 // ============================================================================
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Digital Marketing & Audit Glossary | Flawdits",
-  description:
-    "Understand your digital presence report. Explore plain-language explanations of SEO, AI visibility, social media, local search, design, and business terms.",
-  alternates: { canonical: "https://flawdits.com/glossary" },
-  openGraph: {
-    title: "A little clarity for every audit term | Flawdits Glossary",
-    description:
-      "Your plain-language guide to digital presence, from authority scores to website usability.",
-    url: "https://flawdits.com/glossary",
-    siteName: "Flawdits",
-    type: "website",
-  },
-};
+  description: "Understand your digital presence report. Explore plain-language explanations of SEO, AI visibility, social media, local search, design, and business terms.",
+  path: "https://flawdits.com/glossary",
+});
 
 /** Render the glossary under the existing app providers and shared site chrome. */
 export default function GlossaryPage() {
