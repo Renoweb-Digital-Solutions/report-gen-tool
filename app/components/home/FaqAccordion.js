@@ -1,8 +1,9 @@
 'use client';
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { Collapse } from '../ui/Collapse';
+import { JsonLd } from '../seo/JsonLd';
 import { ChevronDown } from 'lucide-react';
-import Script from 'next/script';
 
 const FAQS = [
   {
@@ -45,7 +46,7 @@ export function FaqAccordion() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
-      <Script id="faq-schema" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <JsonLd data={schema} />
       
       {FAQS.map((faq, idx) => (
         <div key={idx} className="bg-white/80 backdrop-blur-sm rounded-2xl border border-brandBlue/20 shadow-sm hover:shadow-md overflow-hidden transition-all duration-300">
@@ -62,20 +63,11 @@ export function FaqAccordion() {
               <ChevronDown size={20} />
             </motion.div>
           </button>
-          <AnimatePresence initial={false}>
-            {openIndex === idx && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 200, damping: 20 }}
-              >
-                <div className="px-6 pb-6 text-brandInk/70 text-sm md:text-base leading-relaxed">
-                  {faq.a}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <Collapse open={openIndex === idx}>
+            <div className="px-6 pb-6 text-brandInk/70 text-sm md:text-base leading-relaxed">
+              {faq.a}
+            </div>
+          </Collapse>
         </div>
       ))}
     </div>

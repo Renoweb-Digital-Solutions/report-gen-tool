@@ -7,7 +7,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Check, Sparkles, HelpCircle, ChevronDown, CheckCircle2, ArrowRightLeft, Layers, ShieldCheck, Compass } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Script from 'next/script';
+import { Collapse } from '../ui/Collapse';
+import { JsonLd } from '../seo/JsonLd';
 
 import { COMPARISONS } from '../../data/comparisons';
 import AuthModal from '../AuthModal';
@@ -69,7 +70,7 @@ export default function CompareClient({ initialSlug = 'flawdits-vs-leadsgorilla'
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 text-brandInk font-sans overflow-x-hidden pt-28">
       {showAuthModal && <AuthModal onSuccess={() => router.push('/dashboard')} onClose={() => setShowAuthModal(false)} />}
-      <Script id="compare-faq-schema" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <JsonLd data={schema} />
 
       {/* MAIN HERO & FLOATING GLASS SELECTOR GRID */}
       <section className="pb-16 relative overflow-hidden">
@@ -428,20 +429,11 @@ export default function CompareClient({ initialSlug = 'flawdits-vs-leadsgorilla'
                         <ChevronDown size={20} />
                       </motion.div>
                     </button>
-                    <AnimatePresence initial={false}>
-                      {openFaqIndex === idx && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ type: "spring", stiffness: 200, damping: 20 }}
-                        >
-                          <div className="px-6 pb-6 text-brandInk/70 text-sm md:text-base leading-relaxed">
-                            {faq.a}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                    <Collapse open={openFaqIndex === idx}>
+                      <div className="px-6 pb-6 text-brandInk/70 text-sm md:text-base leading-relaxed">
+                        {faq.a}
+                      </div>
+                    </Collapse>
                   </div>
                 ))}
               </div>
