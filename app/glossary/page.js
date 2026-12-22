@@ -11,8 +11,9 @@ import { pageMetadata } from "../lib/seo";
 // Keep the canonical URL aligned with the public navigation destination.
 // ============================================================================
 export const metadata = pageMetadata({
-  title: "Digital Marketing & Audit Glossary | Flawdits",
-  description: "Understand your digital presence report. Explore plain-language explanations of SEO, AI visibility, social media, local search, design, and business terms.",
+  title: "SEO, Social & AI Visibility Glossary | Flawdits",
+  description:
+    "Plain-English definitions of the SEO, AI visibility, social media, local search and UX terms you will see in a digital presence audit report.",
   path: "https://flawdits.com/glossary",
 });
 

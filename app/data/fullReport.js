@@ -9,9 +9,9 @@ export const FULL_REPORT = {
   eyebrow: "Flagship Module",
   seo: {
     url: "https://flawdits.com/full-report",
-    metaTitle: "Full Digital Presence Report | Flawdits",
+    metaTitle: "Digital Presence Audit Report: Every Channel | Flawdits",
     metaDescription:
-      "Combine website health, authority, AI visibility, Instagram, LinkedIn, Google Business Profile and UI/UX findings in one graded, client-ready PDF.",
+      "One graded PDF covering website SEO, Google Business Profile, Instagram, LinkedIn, UI/UX and AI visibility. Built for agency pitches and onboarding.",
     primaryKeyword: "complete digital presence report",
   },
   hero: {

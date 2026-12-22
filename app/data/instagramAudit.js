@@ -8,10 +8,9 @@ export const INSTAGRAM_AUDIT = {
   eyebrow: "Social Media & Funnel Intelligence",
   seo: {
     url: "https://flawdits.com/instagram-audit",
-    metaTitle:
-      "Instagram Audit Tool: Engagement & Content Funnel Analysis | Flawdits",
+    metaTitle: "Instagram Audit Tool: Engagement & Content | Flawdits",
     metaDescription:
-      "Analyze Instagram engagement rate, posting consistency, audience quality and TOFU/MOFU/BOFU content mix with post-by-post insights.",
+      "Audit any public Instagram account: engagement rate, posting consistency and TOFU/MOFU/BOFU content mix, scored post by post in a shareable PDF.",
     primaryKeyword: "Instagram audit tool",
   },
   hero: {
