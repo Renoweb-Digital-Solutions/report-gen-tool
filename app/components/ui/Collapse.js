@@ -16,7 +16,7 @@ export function Collapse({ open, children, transition = DEFAULT_TRANSITION, clas
       initial={false}
       animate={{ height: open ? 'auto' : 0, opacity: open ? 1 : 0 }}
       transition={transition}
-      className={`overflow-hidden ${className}`}
+      className={["overflow-hidden", className].filter(Boolean).join(" ")}
       aria-hidden={!open}
       inert={!open}
     >
