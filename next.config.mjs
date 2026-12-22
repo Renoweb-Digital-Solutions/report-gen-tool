@@ -28,6 +28,12 @@ const nextConfig = {
         permanent: true,
       },
       { source: "/index", destination: "/", permanent: true },
+      // Old homepage/nav link target; the module lives at /linkedin-audit.
+      {
+        source: "/linkedin-company-audit",
+        destination: "/linkedin-audit",
+        permanent: true,
+      },
     ];
   },
 };

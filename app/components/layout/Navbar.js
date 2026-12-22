@@ -45,7 +45,7 @@ export function Navbar() {
     { name: 'Website Anatomy', desc: 'Technical SEO & Core Web Vitals', href: '/website-anatomy', icon: Globe, color: '#4460ef' },
     { name: 'GMB Audit', desc: 'Local search & GBP completeness', href: '/gmb-audit', icon: MapPin, color: '#4ec8ef' },
     { name: 'Instagram Audit', desc: 'Engagement & content funnel', href: '/instagram-audit', icon: Camera, color: '#ffc857' },
-    { name: 'LinkedIn Company Page Audit', desc: 'Company page & B2B strategy', href: '/linkedin-company-audit', icon: Briefcase, color: '#023dbb' },
+    { name: 'LinkedIn Company Page Audit', desc: 'Company page & B2B strategy', href: '/linkedin-audit', icon: Briefcase, color: '#023dbb' },
     { name: 'Visual Brand Match', desc: 'Cross-platform brand consistency', href: '/visual-brand-match', icon: Palette, color: '#9d4edd' },
     { name: 'AI Visibility Audit', desc: 'ChatGPT & AI search discoverability', href: '/ai-visibility-audit', icon: Sparkles, color: '#10b981' },
     { name: 'LinkedIn Personal Profile Audit', desc: 'Profile & personal posts', href: '/linkedin-personal-audit', icon: User, color: '#308fef' },
