@@ -1,15 +1,19 @@
 'use client';
 
 /**
- * Shared admin shell for /admin and its users/tickets/analytics/feedback child routes.
+ * Shared admin shell for /admin and its users/usage/tickets/analytics/feedback routes.
  * Retains existing account, suspension and email actions. Section reads are
  * isolated; AnalyticsDashboard owns its filters, loading, retries and reporting.
+ * AccountsPanel and UsagePanel likewise own their server-paged reads.
  * Cookie authorization remains authoritative on every protected backend API.
  */
 import { checkSession, logoutSession } from '@/app/features/auth/api';
 
 import Link from 'next/link';
 import AnalyticsDashboard from './AnalyticsDashboard';
+// Account directory/usage drawer, and platform-wide active users and run history.
+import AccountsPanel from './AccountsPanel';
+import UsagePanel from './UsagePanel';
 import TicketDesk from './TicketDesk';
 // The feedback inbox owns paginated reads/errors independently of account tools.
 import FeedbackInbox from './FeedbackInbox';
@@ -19,8 +23,8 @@ import { Bot } from 'lucide-react';
 import styles from './admin.module.css';
 import React, { useEffect, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Users, FileText, Activity, ShieldCheck, LogOut, MessageSquare, RefreshCw, BarChart3, ChevronDown, Mail, Wand2, Send } from 'lucide-react';
-import { getAdminUsers, getAdminTickets, suspendAdminUser, unsuspendAdminUser, generateAdminEmail, sendAdminEmail } from '@/app/lib/api';
+import { Users, Activity, ShieldCheck, LogOut, MessageSquare, RefreshCw, BarChart3, Mail, Wand2, Send } from 'lucide-react';
+import { getAdminTickets, suspendAdminUser, unsuspendAdminUser, generateAdminEmail, sendAdminEmail } from '@/app/lib/api';
 import ThemeToggle from '@/app/components/ThemeToggle';
 
 /**
@@ -28,12 +32,13 @@ import ThemeToggle from '@/app/components/ThemeToggle';
  * routes. Existing account/email operations remain here; analytics reads are
  * isolated in AnalyticsDashboard and cannot disable account or ticket access.
  */
-export default function AdminPanel({ initialSection = 'users' }) {
+export default function AdminPanel({ initialSection = 'users', initialAccount = '' }) {
   // ========================================================================
   // SECTION DATA AND EXISTING ADMIN ACTION STATE
   // Server cookies authorize actions; route props and filters are display state.
   // ========================================================================
-  const [users, setUsers] = useState([]);
+  // Bumped after suspend/restore so AccountsPanel reloads its current page.
+  const [accountsVersion, setAccountsVersion] = useState(0);
   const [tickets, setTickets] = useState([]);
   // Route-backed sections preserve deep links, reloads and browser navigation.
   const activeTab = initialSection;
@@ -42,16 +47,6 @@ export default function AdminPanel({ initialSection = 'users' }) {
   const [error, setError] = useState(null);
   // Reject responses from a previously selected route or older refresh.
   const requestVersion = useRef(0);
-
-  const [expandedUsers, setExpandedUsers] = useState({});
-
-  /** Expand the account row breakdown by username; this changes display state only. */
-  const toggleUserExpansion = (username) => {
-    setExpandedUsers(prev => ({
-      ...prev,
-      [username]: !prev[username]
-    }));
-  };
 
   const [suspendModal, setSuspendModal] = useState({ isOpen: false, user: null, reason: '' });
   const [submittingSuspend, setSubmittingSuspend] = useState(false);
@@ -102,11 +97,14 @@ export default function AdminPanel({ initialSection = 'users' }) {
     }
   };
 
+  /** Open the email dialog, prefilled for one account or blank when account is null. */
+  const handleOpenEmail = (account) => setEmailModal(prev => ({ ...prev, isOpen: true, to_email: account?.email || '', username: account?.username || '' }));
+
   /** Restore the selected account through the existing admin API and refresh account data; surface failures without changing local account status. */
   const unsuspendUserCall = async (username) => {
       try {
           await unsuspendAdminUser(username);
-          fetchData(true);
+          setAccountsVersion(value => value + 1);
       } catch (err) {
           alert('Error: ' + err.message);
       }
@@ -122,7 +120,7 @@ export default function AdminPanel({ initialSection = 'users' }) {
       try {
           await suspendAdminUser(suspendModal.user.username, suspendModal.reason);
           setSuspendModal({ isOpen: false, user: null, reason: '' });
-          fetchData(true);
+          setAccountsVersion(value => value + 1);
       } catch (err) {
           alert('Error: ' + err.message);
       } finally {
@@ -145,18 +143,16 @@ export default function AdminPanel({ initialSection = 'users' }) {
       setError(null);
       return;
     }
+    // Accounts and usage load themselves. Show them at once; only the sidebar
+    // ticket badge still depends on the request below.
+    if (activeTab === 'users' || activeTab === 'usage') setLoading(false);
     if (isRefresh) setRefreshing(true);
     try {
-      // Read only the current section. Analytics has its own error/retry state.
-      // Ticket counts are loaded separately, and cannot block the users view.
-      const [userResult, ticketResult] = await Promise.allSettled([
-        activeTab === 'users' ? getAdminUsers() : Promise.resolve(null),
-        getAdminTickets(),
-      ]);
+      // Tickets feed the inbox and the sidebar badge. A failure matters only on
+      // the tickets page; every other section must remain usable without it.
+      const [ticketResult] = await Promise.allSettled([getAdminTickets()]);
       if (version !== requestVersion.current) return;
-      if (activeTab === 'users' && userResult.status === 'rejected') throw userResult.reason;
       if (activeTab === 'tickets' && ticketResult.status === 'rejected') throw ticketResult.reason;
-      if (userResult.status === 'fulfilled') setUsers(userResult.value?.users || []);
       if (ticketResult.status === 'fulfilled') setTickets(ticketResult.value?.tickets || []);
       setError(null);
     } catch (err) {
@@ -209,9 +205,9 @@ export default function AdminPanel({ initialSection = 'users' }) {
         ? 'Product Analytics'
         : activeTab === 'tickets'
           ? 'Support Tickets'
-          : 'User Accounts';
-  const totalReports = users.reduce((acc, user) => acc + (user.report_count || 0), 0);
-  const totalUsers = users.length;
+          : activeTab === 'usage'
+            ? 'Usage'
+            : 'User Accounts';
 
   // ========================================================================
   // WORKSPACE RENDERING
@@ -225,6 +221,8 @@ export default function AdminPanel({ initialSection = 'users' }) {
         <p className={styles.navLabel}>MANAGE</p>
         <nav aria-label="Administration">
           <Link href="/admin/users" aria-current={activeTab === 'users' ? 'page' : undefined}><Users size={19} />User Accounts</Link>
+          {/* Server-recorded active users and pipeline runs across all accounts. */}
+          <Link href="/admin/usage" aria-current={activeTab === 'usage' ? 'page' : undefined}><Activity size={19} />Usage</Link>
           <Link href="/admin/tickets" aria-current={activeTab === 'tickets' ? 'page' : undefined}><MessageSquare size={19} />Support Tickets{tickets.some(t => !t.admin_archived && ['Open', 'In Progress'].includes(t.status)) && <span className={styles.badge}>{tickets.filter(t => !t.admin_archived && ['Open', 'In Progress'].includes(t.status)).length}</span>}</Link>
           {/* Feedback identity and comments are only fetched inside this protected section. */}
           <Link href="/admin/feedback" aria-current={activeTab === 'feedback' ? 'page' : undefined}><MessageSquare size={19} />Feedback</Link>
@@ -254,7 +252,9 @@ export default function AdminPanel({ initialSection = 'users' }) {
                     ? 'Understand what people use, choose and return to.'
                     : activeTab === 'tickets'
                       ? 'Keep customer questions and issues in one place.'
-                      : 'Manage accounts and review recorded report activity.'}
+                      : activeTab === 'usage'
+                        ? 'See who is active and which pipelines they run.'
+                        : 'Find an account, see what it uses and take action.'}
             </p>
           </div>
           
@@ -269,43 +269,13 @@ export default function AdminPanel({ initialSection = 'users' }) {
         {/* A section read failure keeps navigation and account operations reachable. */}
         {error && <div role="alert" className={styles.sectionError}><strong>Could not load this section</strong><p>{error}</p><button onClick={() => fetchData(true)} disabled={refreshing}>Try again</button></div>}
 
-        {/* Account metrics stay in their own workspace; analytics defines its own counts. */}
-        {activeTab === 'users' && <>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '24px', marginBottom: '40px' }}>
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-            style={{ background: 'var(--color-white)', padding: '24px', borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-card)', border: '1px solid var(--color-border)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '12px', fontWeight: 600, color: 'rgba(25,25,25,0.5)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0 }}>Total Users</h3>
-              <Users size={20} color="var(--brand-blue)" />
-            </div>
-            <p style={{ fontSize: '36px', fontWeight: 700, color: 'var(--brand-deep)', margin: 0 }}>{totalUsers}</p>
-          </motion.div>
+        {/* Accounts and usage compose their own cards, so they sit outside the
+            shared card below. key resets filters when a drawer link changes account. */}
+        {activeTab === 'users' && <AccountsPanel version={accountsVersion} onEmail={handleOpenEmail} onSuspend={handleSuspendClick} />}
+        {activeTab === 'usage' && <UsagePanel key={initialAccount} initialAccount={initialAccount} />}
 
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-            style={{ background: 'var(--color-white)', padding: '24px', borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-card)', border: '1px solid var(--color-border)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '12px', fontWeight: 600, color: 'rgba(25,25,25,0.5)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0 }}>Recorded Reports</h3>
-              <FileText size={20} color="var(--brand-cyan)" />
-            </div>
-            <p style={{ fontSize: '36px', fontWeight: 700, color: 'var(--brand-deep)', margin: 0 }}>{totalReports}</p>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-            style={{ background: 'var(--brand-gradient)', padding: '24px', borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-button)', color: 'white', position: 'relative', overflow: 'hidden' }}>
-            <div style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: 0.15 }}>
-              <Activity size={120} />
-            </div>
-            <div style={{ position: 'relative', zIndex: 2 }}>
-              <h3 style={{ fontSize: '12px', fontWeight: 600, color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0, marginBottom: '16px' }}>Support Tickets</h3>
-              <p style={{ fontSize: '24px', fontWeight: 600, margin: 0 }}>{tickets.length} recorded</p>
-            </div>
-          </motion.div>
-        </div>
-
-        </>}
-
-        {/* Section-specific content preserves account and support operations. */}
-        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
+        {/* Tickets, feedback, analytics and agent operations share one card. */}
+        {activeTab !== 'users' && activeTab !== 'usage' && <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
           style={{ background: 'var(--color-white)', borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-card)', border: '1px solid var(--color-border)', overflow: 'hidden' }}>
           
           {/* Agent operations provide their own controls and visual hierarchy. */}
@@ -313,7 +283,7 @@ export default function AdminPanel({ initialSection = 'users' }) {
             <span>{sectionTitle}</span>
             {/* Feedback has its own refresh action and is a read-only inbox. */}
             {activeTab !== 'tickets' && activeTab !== 'feedback' && <button
-              onClick={() => setEmailModal(prev => ({ ...prev, isOpen: true }))}
+              onClick={() => handleOpenEmail(null)}
               style={{ marginLeft: 'auto', padding: '8px 12px', background: 'rgba(37, 99, 235, 0.1)', border: '1px solid rgba(37, 99, 235, 0.2)', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--brand-blue)', fontSize: '13px', fontWeight: 600, transition: 'all 0.2s' }}
             >
               <Mail size={14} /> Send Email
@@ -329,86 +299,9 @@ export default function AdminPanel({ initialSection = 'users' }) {
           </div>}
           
           <div style={{ overflowX: 'auto', padding: activeTab === 'agents' ? '20px' : undefined }}>
-            {activeTab === 'agents' ? <AgentControlRoom /> : activeTab === 'feedback' ? <FeedbackInbox /> : activeTab === 'analytics' ? <AnalyticsDashboard /> : activeTab === 'users' ? (
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                <thead>
-                  <tr className="admin-table-header-row">
-                    <th className="admin-table-th">Username</th>
-                    <th className="admin-table-th">Email</th>
-                    <th className="admin-table-th">Role</th>
-                    <th className="admin-table-th">Reports</th>
-                    <th className="admin-table-th" style={{ textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((user, idx) => (
-                    <tr key={idx} style={{ borderBottom: '1px solid rgba(2,61,187,0.04)', transition: 'background 0.2s' }} onMouseOver={e => e.currentTarget.style.background='rgba(48,143,239,0.02)'} onMouseOut={e => e.currentTarget.style.background='transparent'}>
-                      <td style={{ padding: '16px 24px', fontWeight: 500, color: 'var(--color-dark)' }}>{user.username}</td>
-                      <td style={{ padding: '16px 24px', fontSize: '14px', color: 'rgba(25,25,25,0.7)' }}>{user.email}</td>
-                      <td style={{ padding: '16px 24px' }}>
-                        <span style={{ 
-                          padding: '4px 12px', fontSize: '11px', fontWeight: 700, borderRadius: '20px', textTransform: 'uppercase',
-                          background: user.role === 'admin' ? 'rgba(2,61,187,0.08)' : 'rgba(25,25,25,0.05)',
-                          color: user.role === 'admin' ? 'var(--brand-deep)' : 'rgba(25,25,25,0.6)'
-                        }}>
-                          {user.role || 'user'}
-                        </span>
-                      </td>
-                      <td style={{ padding: '16px 24px', verticalAlign: 'top' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          <button
-                            onClick={() => toggleUserExpansion(user.username)}
-                            style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', outline: 'none' }}
-                          >
-                            <span className="admin-reports-label text-xs font-bold uppercase" style={{ color: 'var(--color-text-muted)' }}>TOTAL</span>
-                            <div className="admin-reports-total" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '24px', height: '24px', padding: '0 8px', borderRadius: '6px', background: 'rgba(16,185,129,0.1)', color: 'var(--color-success)', fontWeight: 700, fontSize: '12px', border: '1px solid rgba(16,185,129,0.2)' }}>
-                              {user.report_count || 0}
-                            </div>
-                            {user.report_breakdown && Object.keys(user.report_breakdown).length > 0 && (
-                              <ChevronDown size={14} style={{ color: 'var(--color-text-muted)', transform: expandedUsers[user.username] ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-                            )}
-                          </button>
-                          {expandedUsers[user.username] && user.report_breakdown && Object.keys(user.report_breakdown).length > 0 && (
-                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingLeft: '8px', borderLeft: '2px solid var(--color-border)', overflow: 'hidden' }}>
-                              {Object.entries(user.report_breakdown).map(([type, count]) => (
-                                <div key={type} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', fontSize: '11px' }}>
-                                  <span style={{ color: 'var(--color-text-sub)', fontWeight: 500 }}>{type.replace(' Audit', '')}</span>
-                                  <span style={{ color: 'var(--color-text-main)', fontWeight: 700 }}>{count}</span>
-                                </div>
-                              ))}
-                            </motion.div>
-                          )}
-                        </div>
-                      </td>
-                      <td style={{ padding: '16px 24px', textAlign: 'right', display: 'flex', justifyContent: 'flex-end', gap: '8px', alignItems: 'center' }}>
-                        <button
-                          onClick={() => setEmailModal(prev => ({ ...prev, isOpen: true, to_email: user.email, username: user.username }))}
-                          style={{ padding: '6px', background: 'rgba(37,99,235,0.1)', color: 'var(--brand-blue)', border: 'none', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                          title="Send Email"
-                        >
-                          <Mail size={16} />
-                        </button>
-                        {user.role !== 'admin' && (
-                          <button
-                            onClick={() => handleSuspendClick(user)}
-                            style={{ padding: '6px 12px', background: user.is_suspended ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)', color: user.is_suspended ? 'var(--color-success)' : 'var(--color-error)', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer', fontSize: '12px' }}
-                          >
-                            {user.is_suspended ? 'Unsuspend' : 'Suspend'}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                  {users.length === 0 && (
-                    <tr>
-                      <td colSpan="4" style={{ padding: '48px 24px', textAlign: 'center', color: 'rgba(25,25,25,0.4)', fontWeight: 500 }}>No users found.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            ) : <TicketDesk tickets={tickets} onTicketSaved={handleTicketSaved} onRefresh={() => fetchData(true)} />}
+            {activeTab === 'agents' ? <AgentControlRoom /> : activeTab === 'feedback' ? <FeedbackInbox /> : activeTab === 'analytics' ? <AnalyticsDashboard /> : <TicketDesk tickets={tickets} onTicketSaved={handleTicketSaved} onRefresh={() => fetchData(true)} />}
           </div>
-        </motion.div>
+        </motion.div>}
       </div>
 
       {suspendModal.isOpen && (

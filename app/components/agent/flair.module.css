@@ -172,7 +172,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: 1.6px;
   color: var(--agent-accent);
@@ -194,7 +194,7 @@
 }
 .elapsed {
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--agent-muted);
   align-self: flex-start;
@@ -210,7 +210,7 @@
   align-items: center;
   gap: 9px;
   min-height: 30px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--agent-muted);
 }
 .requestTrail > div:last-child {
@@ -218,7 +218,7 @@
 }
 .requestTrail small {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--agent-muted);
 }
 .sentDot,
@@ -265,7 +265,7 @@
   margin: 15px 0 0;
   border-top: 1px solid var(--agent-line);
   padding-top: 12px;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--agent-muted);
 }
@@ -305,15 +305,46 @@
 /* Pause decorative work when Dashboard hides the mounted Agentic module.      */
 /* Reduced motion disables every animation, including re-keyed send ripples.    */
 /* ========================================================================== */
+/* Dark mode swaps the lilac atmosphere for brand blue and cyan. Observed-state
+   dots use lime because they report activity (see the token notes in globals). */
 :global([data-theme="dark"]) .droplet {
-  opacity: 0.2;
+  opacity: 0.16;
+  background:
+    radial-gradient(circle at 28% 25%, rgba(255, 255, 255, 0.45), transparent 22%),
+    linear-gradient(130deg, #3068F550, #5CC8FF2b 56%, #1D4FE040);
   box-shadow:
-    inset 1px 1px 1px #d9d0ff30,
-    0 20px 80px #9570ed12;
+    inset 1px 1px 1px #9CC0FF30,
+    0 20px 80px #3068F512;
 }
 :global([data-theme="dark"]) .mesh {
-  opacity: 0.3;
+  opacity: 0.55;
+  background:
+    radial-gradient(ellipse at 28% 10%, #3068F535, transparent 48%),
+    radial-gradient(ellipse at 85% 85%, #5CC8FF1c, transparent 47%);
 }
+:global([data-theme="dark"]) .sendWave {
+  border-color: #4F8CFF75;
+  background: radial-gradient(circle, #4F8CFF12 35%, #5CC8FF32 55%, transparent 72%);
+  box-shadow:
+    0 0 70px #3068F535,
+    inset 0 0 30px #5CC8FF22;
+}
+:global([data-theme="dark"]) .presence {
+  background: linear-gradient(130deg, rgba(79, 140, 255, 0.12), transparent 65%), var(--dk-card);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+}
+:global([data-theme="dark"]) .presence::before {
+  background: linear-gradient(90deg, transparent, #4F8CFF, #5CC8FF, transparent);
+}
+:global([data-theme="dark"]) .pulseMark {
+  background: linear-gradient(135deg, #1D4FE0, #3B75FF 60%, #5CC8FF);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    0 5px 24px rgba(48, 104, 245, 0.4);
+}
+:global([data-theme="dark"]) .presenceHeading > span i,
+:global([data-theme="dark"]) .sentDot { background: var(--dk-live); }
+:global([data-theme="dark"]) .waitingDot { box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.14); }
 .atmosphere[data-active="false"] *,
 .presence[data-active="false"] * {
   animation-play-state: paused;
@@ -324,7 +355,7 @@
     border-radius: 18px;
   }
   .presenceHeading strong {
-    font-size: 13px;
+    font-size: 14px;
   }
   .pulseMark {
     width: 39px;

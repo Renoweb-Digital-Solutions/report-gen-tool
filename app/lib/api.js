@@ -426,17 +426,28 @@ export function downloadBlob(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
-/**
- * Fetch all users for the admin panel
- */
-export async function getAdminUsers() {
-  const res = await adminAuthFetch(`${BASE_URL}/admin/users`, {
-    method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-  });
+// ============================================================================
+// ADMIN ACCOUNTS AND USAGE
+// Read-only server reporting for AccountsPanel, AccountDrawer and UsagePanel.
+// The backend searches, filters and pages; it also checks the admin cookie on
+// every request. The 15 s limit is longer than the server's 10 s query budget, so
+// a slow query returns the server's explanation instead of a client timeout.
+// ============================================================================
+/** Read one admin reporting route, omitting empty filters from the query string. */
+async function adminRead(path, filters = {}) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== '' && value != null));
+  const res = await adminAuthFetch(`${BASE_URL}${path}?${query}`, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(await extractError(res));
   return res.json();
 }
+/** Load one page of accounts; accepts page, limit, search, status and sort. */
+export const getAdminAccounts = filters => adminRead('/admin/accounts', filters);
+/** Load one account's activity, report mix and newest runs. */
+export const getAdminAccountDetail = username => adminRead('/admin/accounts/detail', { username });
+/** Load active-user figures and run charts for a period and optional filters. */
+export const getUsageOverview = filters => adminRead('/admin/usage/overview', filters);
+/** Load one page of the run log using the same filters as the charts. */
+export const getUsageRuns = filters => adminRead('/admin/usage/runs', filters);
 
 /**
  * Suspend a user from the admin panel

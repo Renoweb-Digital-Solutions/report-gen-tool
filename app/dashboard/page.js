@@ -576,7 +576,10 @@ export default function Dashboard() {
               className={`form-panel ${userProfile?.is_suspended ? 'suspended-form' : ''}`}
             >
               {userProfile?.is_suspended && (
+                /* suspension-notice lets globals.css recolour these inline light
+                   values in the dark theme; it adds nothing in the light one. */
                 <div
+                  className="suspension-notice"
                   style={{
                     background: '#fef2f2',
                     border: '1px solid #ef4444',

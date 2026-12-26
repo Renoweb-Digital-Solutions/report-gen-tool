@@ -110,13 +110,13 @@
 .trayHeader strong {
   display: block;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--agent-text);
 }
 .trayHeader > div > span {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--agent-muted);
   margin-top: 2px;
   line-height: 1.6;
@@ -151,7 +151,7 @@
   animation: voiceBreath 1800ms ease-in-out infinite;
 }
 .capture time {
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--agent-text);
 }
@@ -178,7 +178,7 @@
   gap: 5px;
   padding: 7px 10px;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   border-radius: 10px;
   border: 1px solid var(--agent-line);
   background: var(--agent-soft);
@@ -188,7 +188,7 @@
 .note {
   display: block;
   margin-top: 5px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--agent-muted);
   line-height: 1.7;
 }
@@ -214,7 +214,7 @@
   animation-delay: 320ms;
 }
 .error {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--agent-text);
   margin: 12px 0 7px;
@@ -231,7 +231,7 @@
   border-radius: 10px;
   padding: 10px !important;
   background: var(--agent-soft) !important;
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
 .preview > div {
   display: flex;
@@ -247,7 +247,7 @@
   color: var(--agent-accent);
   border: 0;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
   padding: 5px;
 }
@@ -291,7 +291,7 @@
     width: 3px;
   }
   .trayHeader strong {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -301,3 +301,27 @@
     transition: none !important;
   }
 }
+
+/* ========================================================================== */
+/* DARK THEME                                                                 */
+/* Recolours the microphone, tray and waveform to brand blue. The recording dot */
+/* keeps its rose base colour, so live capture is never mistaken for idle.    */
+/* ========================================================================== */
+:global([data-theme="dark"]) .micButton:not(.micActive) { background: var(--dk-raised); }
+:global([data-theme="dark"]) .micButton:not(.micActive):hover { box-shadow: 0 4px 18px rgba(48, 104, 245, 0.25); }
+:global([data-theme="dark"]) .micActive {
+  border-color: rgba(156, 192, 255, 0.45);
+  background: linear-gradient(135deg, #1D4FE0, #3068F5);
+  box-shadow: 0 0 0 5px rgba(79, 140, 255, 0.14);
+}
+:global([data-theme="dark"]) .micActive::after { border-color: rgba(79, 140, 255, 0.45); }
+:global([data-theme="dark"]) .tray {
+  border-color: var(--dk-blue-line);
+  /* Opaque base layer: the tray floats above messages and must hide them. */
+  background: linear-gradient(145deg, rgba(79, 140, 255, 0.1), transparent 65%), var(--dk-card);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), var(--dk-edge);
+}
+:global([data-theme="dark"]) .tray::before { background: linear-gradient(90deg, transparent, #4F8CFF, #5CC8FF, transparent); }
+:global([data-theme="dark"]) .voiceGlyph { background: linear-gradient(140deg, #1D4FE0, #3B75FF 60%, #5CC8FF); }
+:global([data-theme="dark"]) .wave i { background: linear-gradient(#7FAEFF, #4F8CFF 60%, #5CC8FF); }
+:global([data-theme="dark"]) .processing span { background: linear-gradient(90deg, #4F8CFF30, #4F8CFF, #5CC8FF30); }

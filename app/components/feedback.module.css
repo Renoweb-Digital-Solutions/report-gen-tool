@@ -21,3 +21,11 @@
 .card :is(button, textarea):focus-visible { outline: 3px solid var(--brand-blue); outline-offset: 3px; }
 .card .error { color: var(--color-error, #b91c1c); }
 @media (max-width: 600px) { .card { right: 16px; bottom: 86px; padding: 20px; } }
+
+/* ========================================================================== */
+/* DARK THEME                                                                 */
+/* A deeper blue fill keeps the white submit label readable; the shadow is    */
+/* stronger because the card floats over an already dark page.                */
+/* ========================================================================== */
+:global([data-theme="dark"]) .card { box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), var(--dk-edge); }
+:global([data-theme="dark"]) .submit { background: var(--dk-fill-solid); }

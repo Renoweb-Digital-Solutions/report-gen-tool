@@ -46,7 +46,7 @@
 .identity > span {
   position: absolute;
   bottom: 18px;
-  font: 9px monospace;
+  font: 11px monospace;
   letter-spacing: 2px;
 }
 
@@ -55,7 +55,7 @@
 }
 
 .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 2px;
   color: var(--agent-muted);
@@ -81,7 +81,7 @@
 .hero p {
   max-width: 430px;
   margin: 14px 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.7;
   color: #acb7bb;
 }
@@ -97,7 +97,7 @@
 }
 
 .heroTags > span:not(.status) {
-  font-size: 10px;
+  font-size: 12px;
   color: #bcc8c6;
 }
 
@@ -118,7 +118,7 @@
   background: #fff;
   color: inherit;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -138,7 +138,7 @@
 
 .heroActions small {
   margin-top: 8px;
-  font: 9px monospace;
+  font: 11px monospace;
   color: #a6b7b0;
 }
 
@@ -160,7 +160,7 @@
 
 .metrics span,
 .metrics small {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--agent-muted);
 }
 
@@ -248,13 +248,13 @@
 }
 
 .job strong {
-  font-size: 13px;
+  font-size: 14px;
   text-transform: capitalize;
 }
 
 .job small,
 .job code {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--agent-muted);
 }
 
@@ -277,7 +277,7 @@
   border-radius: 6px;
   background: #e9eeeb;
   color: #5d6d69;
-  font: 10px monospace;
+  font: 12px monospace;
   text-transform: uppercase;
 }
 
@@ -315,7 +315,7 @@
 .pagination > span {
   flex: 1;
   color: var(--agent-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .empty {
@@ -333,7 +333,7 @@
 
 .empty p {
   max-width: 260px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
 }
 
@@ -380,12 +380,13 @@
 .consoleBar small {
   margin-left: 8px;
   color: #85968d;
-  font: 9px monospace;
+  font: 11px monospace;
 }
 
 .room .log {
   display: grid;
-  grid-template-columns: 62px 40px 1fr;
+  /* Fits "12:52:15 PM" and "WARNING" at 11px, so neither runs into the message. */
+  grid-template-columns: 78px 56px 1fr;
   align-items: start;
   width: 100%;
   padding: 15px;
@@ -393,21 +394,26 @@
   border-bottom: 1px solid #ffffff08;
   border-radius: 0;
   text-align: left;
-  font: 10px monospace;
+  font: 12px monospace;
 }
 
 .log time {
   color: #84968d;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .log > span {
   color: var(--agent-mint);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .log[data-level="error"] > span {
   color: #ff9c88;
+}
+
+/* Warnings need their own colour: the default mint reads as healthy. */
+.log[data-level="warning"] > span {
+  color: #fbbf24;
 }
 
 .log p {
@@ -419,7 +425,7 @@
 
 .consoleEmpty {
   padding: 35px 22px;
-  font: 12px/2 monospace;
+  font: 13px/2 monospace;
   color: #bfd0bf;
 }
 
@@ -429,7 +435,7 @@
 }
 
 .consoleEmpty small {
-  font-size: 10px;
+  font-size: 12px;
   color: #84968d;
 }
 
@@ -445,13 +451,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .room pre {
   max-height: 340px;
   overflow: auto;
-  font: 11px/1.8 monospace;
+  font: 13px/1.8 monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -470,7 +476,7 @@
 }
 
 .baseUrl > span {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.3px;
   color: #63735c;
@@ -478,14 +484,14 @@
 
 .baseUrl code {
   flex: 1;
-  font-size: 12px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
 .connectionNote,
 .warning {
   margin: 18px 24px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--agent-muted);
 }
@@ -502,7 +508,7 @@
   border: 1px solid #9abb80;
   border-radius: 12px;
   background: #eff8e8;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .secret code {
@@ -524,13 +530,13 @@
   display: grid;
   flex: 1;
   gap: 5px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .keys code,
 .keys small {
   color: var(--agent-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .error {
@@ -541,7 +547,7 @@
   border-radius: 10px;
   background: #fcece5;
   color: #9d412c;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .error > span {
@@ -551,7 +557,7 @@
 .notice,
 .loading {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--agent-muted);
 }
 
@@ -605,7 +611,7 @@
     width: 100%;
   }
   .baseUrl code {
-    font-size: 10px;
+    font-size: 12px;
   }
   .metrics > div {
     padding: 17px;
@@ -631,3 +637,78 @@
     transition: none;
   }
 }
+
+/* ========================================================================== */
+/* DARK THEME                                                                 */
+/* This control room was authored with literal light colours, which left white */
+/* cards and a green hero inside the dark admin shell. Surfaces now follow the */
+/* shared --dk-* tokens. Blue owns the hero and controls; lime is limited to  */
+/* active/completed states and log levels. Colour only: layout is unchanged.  */
+/* ========================================================================== */
+:global([data-theme="dark"]) .room {
+  --agent-ink: var(--dk-text);
+  --agent-muted: var(--dk-text-2);
+  --agent-mint: var(--dk-live);
+}
+:global([data-theme="dark"]) .hero {
+  background:
+    radial-gradient(ellipse at 5% 100%, rgba(48, 104, 245, 0.42) 0, transparent 55%),
+    radial-gradient(ellipse at 95% 0%, rgba(92, 200, 255, 0.12) 0, transparent 45%),
+    #0C1120;
+  box-shadow: inset 0 0 0 1px var(--dk-line), var(--dk-edge);
+}
+:global([data-theme="dark"]) .identity { border-color: var(--dk-blue-line); color: var(--dk-blue-soft); }
+:global([data-theme="dark"]) .identity > div { border-color: var(--dk-blue-line); }
+:global([data-theme="dark"]) .hero .eyebrow { color: var(--dk-blue-soft); }
+:global([data-theme="dark"]) .hero h2 span { color: #A9B8D6; }
+:global([data-theme="dark"]) .hero p,
+:global([data-theme="dark"]) .heroTags > span:not(.status),
+:global([data-theme="dark"]) .heroActions small { color: #A9B4CA; }
+
+/* CONTROLS: shared by the light-surface panels, console and hero actions. */
+:global([data-theme="dark"]) .room button,
+:global([data-theme="dark"]) .room select { border-color: var(--dk-line); background-color: var(--dk-raised); }
+:global([data-theme="dark"]) .room select option { background: var(--dk-raised); color: var(--dk-text); }
+:global([data-theme="dark"]) .room button:hover { border-color: var(--brand-blue); }
+:global([data-theme="dark"]) .room :is(button, select):focus-visible { outline-color: var(--brand-blue); }
+
+/* SURFACES: metric tiles and both panels sit on the same card layer. */
+:global([data-theme="dark"]) .metrics > div,
+:global([data-theme="dark"]) .panel { border-color: var(--dk-line); background: var(--dk-card); box-shadow: var(--dk-edge); }
+:global([data-theme="dark"]) .metrics svg { color: var(--brand-blue); }
+:global([data-theme="dark"]) .panelHeading,
+:global([data-theme="dark"]) .keys > div,
+:global([data-theme="dark"]) .pagination { border-color: var(--dk-line-soft); }
+/* The console stays one step darker so it still reads as a terminal. */
+:global([data-theme="dark"]) .console { background: var(--dk-panel); color: var(--dk-text-soft); }
+:global([data-theme="dark"]) .console .eyebrow,
+:global([data-theme="dark"]) .consoleBar small,
+:global([data-theme="dark"]) .log time,
+:global([data-theme="dark"]) .consoleEmpty small { color: var(--dk-text-3); }
+:global([data-theme="dark"]) .consoleBar > span { background: rgba(255, 255, 255, 0.18); }
+:global([data-theme="dark"]) .log p,
+:global([data-theme="dark"]) .consoleEmpty { color: var(--dk-text-2); }
+
+/* ROWS: job and log entries are buttons, so restore their flat background
+   after the shared control rule above. */
+:global([data-theme="dark"]) .room .job,
+:global([data-theme="dark"]) .room .log { background: transparent; border-color: var(--dk-line-soft); }
+:global([data-theme="dark"]) .room :is(.job, .log):hover { background: rgba(79, 140, 255, 0.07); }
+:global([data-theme="dark"]) .jobIcon { background: var(--dk-blue-tint); color: var(--dk-blue-soft); }
+:global([data-theme="dark"]) .trace,
+:global([data-theme="dark"]) .jobDetail { border-color: var(--dk-line); background: rgba(79, 140, 255, 0.04); }
+
+/* STATUS: same semantic groups as the light theme, tuned for dark surfaces. */
+:global([data-theme="dark"]) .status { background: rgba(255, 255, 255, 0.07); color: var(--dk-text-2); }
+:global([data-theme="dark"]) .status:is([data-state="completed"], [data-state="active"]) { background: var(--dk-live-bg); color: var(--dk-live); }
+:global([data-theme="dark"]) .status[data-state="running"] { background: var(--dk-blue-tint); color: var(--dk-blue-soft); }
+:global([data-theme="dark"]) .status:is([data-state="failed"], [data-state="revoked"]) { background: var(--dk-danger-hover); color: #FCA5A5; }
+:global([data-theme="dark"]) .status[data-state="partial"] { background: rgba(251, 191, 36, 0.12); color: var(--dk-warn); }
+
+/* CREDENTIALS AND MESSAGES: the one-time key keeps a distinct blue region. */
+:global([data-theme="dark"]) .baseUrl { background: var(--dk-raised); }
+:global([data-theme="dark"]) .baseUrl > span { color: var(--dk-text-2); }
+:global([data-theme="dark"]) .warning { color: var(--dk-warn); }
+:global([data-theme="dark"]) .secret { border-color: var(--dk-blue-line); background: var(--dk-blue-tint); }
+:global([data-theme="dark"]) .secret code { background: rgba(0, 0, 0, 0.35); }
+:global([data-theme="dark"]) .error { background: var(--dk-danger-bg); color: #FCA5A5; }

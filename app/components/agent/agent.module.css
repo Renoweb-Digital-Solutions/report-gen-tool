@@ -64,7 +64,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .workspaceIdentity strong {
@@ -83,7 +83,7 @@
     0 4px 15px #9473cf25;
 }
 .beta {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 1px;
   color: var(--agent-muted);
   border: 1px solid var(--agent-line);
@@ -113,14 +113,14 @@
   border-radius: 5px;
   background: #d9a74418;
   color: var(--agent-accent);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: 0.7px;
   line-height: 1.5;
 }
 .betaNotice p {
   margin: 0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
   color: var(--agent-muted);
 }
@@ -150,7 +150,7 @@
   cursor: pointer;
   padding: 8px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .quietButton:hover,
 .iconButton:hover {
@@ -161,7 +161,7 @@
   border: 1px solid var(--agent-line);
   border-radius: 4px;
   padding: 0 4px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .workspace button:disabled {
   cursor: not-allowed;
@@ -222,7 +222,7 @@
   transform: rotate(8deg);
 }
 .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 2.1px;
   color: var(--agent-muted);
@@ -278,12 +278,12 @@
 }
 .starter strong {
   font-weight: 550;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .starter > span:not(.starterIcon) {
   color: var(--agent-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .starterIcon {
@@ -325,7 +325,7 @@
 /* ========================================================================== */
 .auditDiscovery {
   margin: 0 0 10px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--agent-muted);
 }
 .auditDiscovery summary,
@@ -355,7 +355,7 @@
 .agentImages {
   margin-bottom: 12px;
   color: var(--agent-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .agentImages summary {
   display: flex;
@@ -458,7 +458,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--agent-muted);
 }
 .composerHint svg {
@@ -470,7 +470,7 @@
   gap: 12px;
 }
 .characterCount {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--agent-muted);
 }
 .sendButton {
@@ -493,7 +493,7 @@
 .composerDisclaimer {
   margin: 13px 0 0;
   color: var(--agent-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
   text-align: center;
 }
@@ -501,7 +501,7 @@
   display: block;
   margin-top: 3px;
   opacity: 0.75;
-  font-size: 9px;
+  font-size: 11px;
 }
 .srOnly {
   position: absolute;
@@ -568,12 +568,12 @@
   align-items: center;
   gap: 8px;
   color: var(--agent-accent);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   margin-bottom: 12px;
 }
 .statusLabel {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--agent-muted);
   border-left: 1px solid var(--agent-line);
@@ -643,12 +643,12 @@
 }
 .artifactCard strong {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .artifactCard small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--agent-muted);
   margin-top: 5px;
 }
@@ -661,7 +661,7 @@
   border-radius: 10px;
   padding: 12px 15px;
   color: #af6262;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
   margin-bottom: 12px;
 }
@@ -679,7 +679,7 @@
 }
 .failedLabel {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: #af6262;
   margin-top: 8px;
 }
@@ -725,7 +725,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 550;
 }
 .reportToolbar > div {
@@ -753,19 +753,19 @@
   margin: 26px 0 14px;
 }
 .reportBody h4 {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   margin: 8px 0;
 }
 .reportBody p {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.85;
 }
 .reportBody a {
   display: inline-flex;
   gap: 5px;
   align-items: center;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--agent-accent);
   text-decoration: none;
 }
@@ -777,7 +777,7 @@
   align-items: center;
   gap: 7px;
   color: var(--agent-muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 1.5px;
   margin-top: 27px;
@@ -786,7 +786,7 @@
   display: inline-block;
   border-radius: 5px;
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .verified {
   background: #46a18212;
@@ -817,7 +817,7 @@
 .metrics span {
   display: block;
   color: var(--agent-muted);
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 5px;
 }
 .finding,
@@ -828,7 +828,7 @@
 .severity {
   color: var(--agent-accent);
   text-transform: uppercase;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 1px;
 }
@@ -841,12 +841,12 @@
 }
 .muted {
   color: var(--agent-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .reportNote {
   color: var(--agent-muted);
   padding-top: 16px;
-  font-size: 10px !important;
+  font-size: 12px !important;
 }
 .reportSummary {
   border-top: 1px solid var(--agent-line);
@@ -871,7 +871,7 @@
 }
 .rawData {
   margin-top: 14px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--agent-muted);
 }
 .rawData summary {
@@ -881,7 +881,7 @@
 .json {
   white-space: pre-wrap;
   word-break: break-word;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
   margin-top: 12px;
   padding: 12px;
@@ -894,7 +894,7 @@
   background: var(--agent-soft);
   border: 1px dashed var(--agent-line);
   border-radius: 12px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.9;
   color: var(--agent-muted);
 }
@@ -927,7 +927,7 @@
   flex-wrap: wrap;
 }
 .documentActions strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .pdfButton {
@@ -940,7 +940,7 @@
   color: var(--agent-accent);
   background: transparent;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 13px;
 }
 .documentFrame {
   display: block;
@@ -958,37 +958,75 @@
 /* not receive focus. Closing restores the opener after React reveals chat.     */
 /* ========================================================================== */
 
+/* Dark Flair follows the shared --dk-* tokens and brand blue. The light theme
+   keeps its lilac identity; only these dark overrides replace it. */
 :global([data-theme="dark"]) .workspace {
-  --agent-bg: #13151e;
-  --agent-surface: #1c1f2b;
-  --agent-text: #ececf6;
-  --agent-muted: #a3a7bb;
-  --agent-line: #34374b;
-  --agent-soft: #262a3b;
-  --agent-accent: #b3a0e5;
+  --agent-bg: var(--dk-bg);
+  --agent-surface: var(--dk-card);
+  --agent-text: var(--dk-text);
+  --agent-muted: var(--dk-text-2);
+  --agent-line: var(--dk-line);
+  --agent-soft: var(--dk-raised);
+  --agent-accent: #7FAEFF;
 }
-:global([data-theme="dark"]) .heroMark {
-  border-color: #c4b6ff70;
-  background: linear-gradient(140deg, #9180de, #a37bd2 52%, #639eb7);
+:global([data-theme="dark"]) .heroMark,
+:global([data-theme="dark"]) .smallMark {
+  border-color: rgba(156, 192, 255, 0.4);
+  background: linear-gradient(140deg, #1D4FE0, #3B75FF 55%, #5CC8FF);
   color: #ffffff;
   box-shadow:
-    inset 1px 1px 2px #e6dfff70,
-    0 12px 48px #9b6fe82b;
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    0 12px 48px rgba(48, 104, 245, 0.32);
 }
+:global([data-theme="dark"]) .welcome h1 span {
+  /* background-image only: the shorthand would reset the base text clipping. */
+  background-image: linear-gradient(100deg, #4F8CFF 10%, #7FAEFF 48%, #5CC8FF 90%);
+}
+/* Two layers paint the surface and its gradient border, as in the base rule. */
 :global([data-theme="dark"]) .composer {
-  border-color: #45404f;
+  background:
+    linear-gradient(var(--dk-card), var(--dk-card)) padding-box,
+    linear-gradient(120deg, #2C4F96, #1E2A44 45%, #24597A) border-box;
+  box-shadow: 0 16px 54px rgba(0, 0, 0, 0.4);
 }
+:global([data-theme="dark"]) .composer:focus-within {
+  box-shadow:
+    0 0 0 4px rgba(79, 140, 255, 0.12),
+    0 16px 54px rgba(0, 0, 0, 0.4);
+}
+:global([data-theme="dark"]) .composer textarea::placeholder { color: var(--dk-text-3); }
+:global([data-theme="dark"]) .composerHint svg { color: var(--agent-accent); }
+:global([data-theme="dark"]) .sendButton {
+  border-color: rgba(156, 192, 255, 0.3);
+  background: linear-gradient(145deg, #1D4FE0, #3068F5);
+  box-shadow: var(--shadow-button);
+}
+:global([data-theme="dark"]) .betaNoticeLabel { background: var(--dk-blue-tint); }
+:global([data-theme="dark"]) .userMessage {
+  background: linear-gradient(125deg, #1A2C57, #141D33);
+  border-color: var(--dk-blue-line);
+}
+:global([data-theme="dark"]) .artifactCard,
+:global([data-theme="dark"]) .starter {
+  background: linear-gradient(130deg, rgba(79, 140, 255, 0.09), transparent 65%), var(--dk-card);
+  border-color: var(--dk-line);
+}
+:global([data-theme="dark"]) :is(.artifactCard, .starter):hover { border-color: var(--dk-blue-line); }
+:global([data-theme="dark"]) .error { border-color: var(--dk-danger-line); color: #FCA5A5; }
+:global([data-theme="dark"]) .verified { background: var(--dk-live-bg); color: var(--dk-live); }
+:global([data-theme="dark"]) .unverified { background: rgba(251, 191, 36, 0.12); color: var(--dk-warn); }
+/* Starter tones stay distinguishable from one another within a cool range. */
 :global([data-theme="dark"]) .blue {
-  background: #2d3549;
-  color: #a1b9e0;
+  background: var(--dk-blue-tint);
+  color: var(--dk-blue-soft);
 }
 :global([data-theme="dark"]) .purple {
-  background: #3e304d;
-  color: #c5a2e2;
+  background: rgba(129, 140, 248, 0.16);
+  color: #B4BCFF;
 }
 :global([data-theme="dark"]) .peach {
-  background: #49382e;
-  color: #dcbaa0;
+  background: rgba(92, 200, 255, 0.13);
+  color: #8FDAFF;
 }
 
 @media (max-width: 1400px) {
@@ -1008,7 +1046,7 @@
   }
   .withReport .quietButton {
     gap: 4px;
-    font-size: 11px;
+    font-size: 13px;
   }
 }
 
@@ -1071,7 +1109,7 @@
     padding: 14px 16px;
   }
   .workspaceIdentity {
-    font-size: 12px;
+    font-size: 13px;
     gap: 6px;
   }
   .headerActions {
@@ -1095,7 +1133,7 @@
     margin-bottom: 22px;
   }
   .eyebrow {
-    font-size: 7px;
+    font-size: 9px;
     letter-spacing: 1.5px;
   }
   .welcome h1 {
@@ -1103,7 +1141,7 @@
     letter-spacing: -1.4px;
   }
   .welcomeCopy {
-    font-size: 12px;
+    font-size: 13px;
     margin: 16px 0 24px;
   }
   .starters {
@@ -1125,11 +1163,11 @@
     margin: 0;
   }
   .starter strong {
-    font-size: 11px;
+    font-size: 13px;
     padding-right: 14px;
   }
   .starter > span:not(.starterIcon) {
-    font-size: 9px;
+    font-size: 11px;
   }
   .starterArrow {
     top: 16px;
@@ -1164,7 +1202,7 @@
     gap: 8px;
   }
   .working div > span {
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 
@@ -1184,7 +1222,7 @@
 }
 .identityText small {
   color: var(--agent-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
 }
 .replyMark {

@@ -28,7 +28,9 @@ export default function CookieBanner() {
   return (
     <>
     {/* Persistent access lets visitors revise their analytics choice at any time. */}
-    {!show && <button type="button" onClick={() => setShow(true)} className="fixed bottom-2 right-2 z-40 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs text-slate-600 shadow-sm">Privacy choices</button>}
+    {/* privacy-choices-btn / privacy-banner are colour hooks for the dark theme in
+        globals.css; they carry no layout and have no effect in the light theme. */}
+    {!show && <button type="button" onClick={() => setShow(true)} className="privacy-choices-btn fixed bottom-2 right-2 z-40 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs text-slate-600 shadow-sm">Privacy choices</button>}
     <AnimatePresence>
       {show && (
         <motion.div
@@ -37,7 +39,7 @@ export default function CookieBanner() {
           exit={{ y: 100, opacity: 0 }}
           className="fixed bottom-0 left-0 right-0 z-[9999] p-4 pointer-events-none"
         >
-          <div className="max-w-4xl mx-auto bg-slate-900 text-slate-200 p-6 rounded-2xl shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-6 pointer-events-auto border border-slate-700">
+          <div className="privacy-banner max-w-4xl mx-auto bg-slate-900 text-slate-200 p-6 rounded-2xl shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-6 pointer-events-auto border border-slate-700">
             <div>
               <h3 className="text-lg font-bold text-white mb-2">We value your privacy</h3>
               <p className="text-sm text-slate-400">

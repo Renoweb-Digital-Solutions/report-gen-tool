@@ -198,9 +198,9 @@ body {
   letter-spacing: 0.03em;
 }
 [data-theme="dark"] .beta-banner {
-  background: linear-gradient(90deg, #161511, #24221B);
-  border-bottom: 1px solid #443F36;
-  color: #EDEAE0;
+  background: linear-gradient(90deg, #0A1230, #12286B 50%, #0A1230);
+  border-bottom: 1px solid var(--dk-line);
+  color: #D6E3FF;
 }
 
 /* ── NAVBAR ── */
@@ -332,19 +332,19 @@ body {
     transform: translateY(0);
   }
   [data-theme="dark"] .right-panel {
-    background: #1C1B17 !important;
-    border-top: 1px solid #443F36;
+    background: var(--dk-panel) !important;
+    border-top: 1px solid var(--dk-line);
     box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.5);
   }
   [data-theme="dark"] .mobile-sheet-header {
-    background: #1C1B17 !important;
-    border-bottom: 1px solid #443F36 !important;
+    background: var(--dk-panel) !important;
+    border-bottom: 1px solid var(--dk-line) !important;
   }
   [data-theme="dark"] .sheet-handle {
     background: rgba(255, 255, 255, 0.2) !important;
   }
   [data-theme="dark"] .sheet-title {
-    color: #EDEAE0 !important;
+    color: var(--dk-text) !important;
   }
 
   .mobile-menu-btn {
@@ -399,7 +399,7 @@ body {
 }
 
 .sidebar-nav-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -509,7 +509,7 @@ body {
 }
 
 .sidebar-tab-beta-badge {
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
   color: #fff;
   background: linear-gradient(90deg, #f59e0b, #ef4444);
@@ -522,7 +522,7 @@ body {
 }
 
 .sidebar-tab-desc {
-  font-size: 11px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.3);
 }
 
@@ -3900,8 +3900,15 @@ body {
 }
 
 /* ============================================================
-   RENOWEB SUITE — DARK THEME SYSTEM ("WARM STONE")
+   RENOWEB SUITE — DARK THEME SYSTEM ("MIDNIGHT SIGNAL")
    Palette Tokens & Component Recoloring
+
+   SCOPE: ThemeContext.js and the inline script in layout.js set
+   data-theme="dark" only on /dashboard and /admin (not /admin/login), so
+   public pages always stay light. All values below come from the --dk-* tokens;
+   change a token rather than adding a new literal colour. CSS modules (admin,
+   Flair, feedback, auth) read the same tokens. This block changes colour only:
+   never put sizes, spacing or layout here.
    ============================================================ */
 
 /* ── THEME TOGGLE BUTTON ── */
@@ -3940,37 +3947,85 @@ body {
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Centralized Warm Stone Tokens */
-  --color-dark: #EDEAE0;
-  --color-white: #2A2822;
-  --color-surface: #201F1A;
-  --color-border: #443F36;
+  /* SURFACE LADDER: depth comes from progressively lighter layers rather than
+     heavy shadows. Keep the order bg < panel < card < raised < hover, because
+     nested components rely on each step being visible against its parent. */
+  --dk-bg: #07090E;      /* page canvas and inset wells */
+  --dk-panel: #0B0E15;   /* sidebar, navbar, mobile sheet */
+  --dk-card: #11151E;    /* cards, forms, dialogs */
+  --dk-raised: #181D29;  /* inputs and nested blocks inside cards */
+  --dk-hover: #1F2636;   /* hover state of a raised surface */
+
+  /* HAIRLINES: translucent white adapts to whichever surface is underneath. */
+  --dk-line: rgba(255, 255, 255, 0.09);
+  --dk-line-soft: rgba(255, 255, 255, 0.055);
+
+  /* TEXT: text-3 is the dimmest value that stays readable on raised surfaces.
+     Do not use anything darker for real copy. */
+  --dk-text: #F2F5FA;
+  --dk-text-soft: #C3CBDA;
+  --dk-text-2: #9AA4B8;
+  --dk-text-3: #7F899E;
+
+  /* BRAND BLUE: --brand-blue is for text, icons and outlines. Filled controls
+     use the deeper --dk-fill/--dk-fill-solid so white labels stay legible. */
+  --dk-fill: linear-gradient(90deg, #1D4FE0 0%, #3068F5 100%);
+  --dk-fill-solid: #2A62F0;
+  --dk-blue-soft: #9CC0FF;
+  --dk-blue-tint: rgba(79, 140, 255, 0.14);
+  --dk-blue-line: rgba(79, 140, 255, 0.32);
+
+  /* LIVE ACCENT: lime marks activity, completion and healthy status ONLY.
+     Navigation, primary actions and branding must remain blue. */
+  --dk-live: #B9F56A;
+  --dk-live-bg: rgba(185, 245, 106, 0.1);
+  --dk-live-line: rgba(185, 245, 106, 0.24);
+
+  --dk-danger-bg: rgba(248, 113, 113, 0.08);
+  --dk-danger-line: rgba(248, 113, 113, 0.2);
+  --dk-danger-hover: rgba(248, 113, 113, 0.16);
+  --dk-warn: #FBBF24;
+
+  /* One-pixel top highlight that gives cards a lit edge without any layout
+     change (box-shadow never affects size). */
+  --dk-edge: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+  /* SHARED APP TOKENS: existing components and CSS modules read these names.
+     --color-dark/--color-white are inverted here by long-standing convention:
+     "dark" is the text colour and "white" is the card surface. */
+  --color-dark: var(--dk-text);
+  --color-white: var(--dk-card);
+  --color-surface: var(--dk-bg);
+  --color-border: var(--dk-line);
+  --color-text-main: var(--dk-text);
+  --color-text-sub: var(--dk-text-soft);
+  --color-text-muted: var(--dk-text-2);
 
   --brand-deep: #4F8CFF;
   --brand-indigo: #4F8CFF;
   --brand-blue: #4F8CFF;
-  --brand-cyan: #6A9EFF;
-  --brand-gradient: linear-gradient(90deg, #3B75FF 0%, #4F8CFF 50%, #6A9EFF 100%);
+  --brand-cyan: #5CC8FF;
+  --brand-gradient: var(--dk-fill);
 
   --color-error: #F87171;
-  --color-error-bg: #3E2322;
-  --color-error-border: #5C2B29;
-  --color-success: #4ADE80;
+  --color-error-bg: var(--dk-danger-bg);
+  --color-error-border: var(--dk-danger-line);
+  --color-success: var(--dk-live);
 
-  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 0 1px #443F36;
-  --shadow-card-hover: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px #443F36;
-  --shadow-elevated: 0 8px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px #443F36;
-  --shadow-button: 0 4px 16px rgba(79, 140, 255, 0.35);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), var(--dk-edge);
+  --shadow-card-hover: 0 12px 32px rgba(0, 0, 0, 0.45), var(--dk-edge);
+  --shadow-elevated: 0 24px 64px rgba(0, 0, 0, 0.55), var(--dk-edge);
+  --shadow-button: 0 6px 20px rgba(48, 104, 245, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --shadow-focus: 0 0 0 3px rgba(79, 140, 255, 0.35);
 
-  background-color: #201F1A;
-  color: #EDEAE0;
+  background-color: var(--dk-bg);
+  color: var(--dk-text);
 }
 
 /* Text Selection in Dark Mode */
 [data-theme="dark"] ::selection {
   background: rgba(79, 140, 255, 0.35);
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 /* Scrollbars in Dark Mode */
@@ -3979,26 +4034,28 @@ body {
   height: 7px;
 }
 [data-theme="dark"] ::-webkit-scrollbar-track {
-  background: #1A1915;
+  background: var(--dk-panel);
 }
 [data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: #34312A;
+  background: var(--dk-raised);
   border-radius: 4px;
-  border: 1.5px solid #1A1915;
+  border: 1.5px solid var(--dk-panel);
 }
 [data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
-  background: #3B3830;
+  background: var(--dk-hover);
 }
 
 /* ── NAVBAR & HEADER IN DARK MODE ── */
 [data-theme="dark"] .navbar {
-  background: rgba(26, 25, 21, 0.95);
-  border-bottom: 1px solid #443F36;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  background: rgba(11, 14, 21, 0.82);
+  border-bottom: 1px solid var(--dk-line);
+  /* The base rule paints this edge through border-image, so recolour it there. */
+  border-image: linear-gradient(90deg, transparent, rgba(79, 140, 255, 0.55), transparent) 1;
+  box-shadow: none;
 }
 
 [data-theme="dark"] .navbar-title {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .navbar-logo {
@@ -4006,42 +4063,43 @@ body {
 }
 
 [data-theme="dark"] .theme-toggle-btn {
-  background: #34312A;
-  border-color: #443F36;
-  color: #EDEAE0;
+  background: var(--dk-raised);
+  border-color: var(--dk-line);
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .theme-toggle-btn:hover {
-  background: #3B3830;
+  background: var(--dk-hover);
   border-color: #4F8CFF;
   color: #FBBF24;
 }
 
 [data-theme="dark"] .session-pill {
-  background-color: rgba(251, 191, 36, 0.1) !important;
-  border-color: rgba(251, 191, 36, 0.2) !important;
-  color: #FBBF24 !important;
+  /* Informational only, so it is neutral instead of warning amber. */
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border-color: var(--dk-line) !important;
+  color: var(--dk-text-2) !important;
 }
 
 [data-theme="dark"] .api-health-badge {
-  background: rgba(237, 234, 224, 0.05);
-  border-color: rgba(237, 234, 224, 0.1);
-  color: #EDEAE0;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--dk-line);
+  color: var(--dk-text);
 }
 
 /* ── SIDEBAR IN DARK MODE ── */
 [data-theme="dark"] .dashboard-layout {
-  background: #201F1A;
+  background: var(--dk-bg);
 }
 
 [data-theme="dark"] .sidebar-nav {
-  background: #1A1915;
-  border-right: 1px solid #443F36;
-  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3);
+  background: var(--dk-panel);
+  border-right: 1px solid var(--dk-line);
+  box-shadow: none;
 }
 
 [data-theme="dark"] .sidebar-nav-label {
-  color: #7D7869;
+  color: var(--dk-text-3);
 }
 
 [data-theme="dark"] .sidebar-tab-btn {
@@ -4049,37 +4107,39 @@ body {
 }
 
 [data-theme="dark"] .sidebar-tab-btn:hover:not(.active) {
-  background: #34312A;
+  background: var(--dk-raised);
 }
 
 [data-theme="dark"] .sidebar-tab-btn.active {
-  background: linear-gradient(90deg, #3B75FF 0%, #4F8CFF 50%, #6A9EFF 100%);
-  box-shadow: 0 4px 16px rgba(79, 140, 255, 0.35);
+  /* Tinted glass keeps the active module blue without a heavy solid block. */
+  background: linear-gradient(90deg, rgba(79, 140, 255, 0.26), rgba(79, 140, 255, 0.07));
+  box-shadow: inset 0 0 0 1px var(--dk-blue-line), 0 0 24px rgba(79, 140, 255, 0.1);
 }
 
 [data-theme="dark"] .sidebar-tab-btn.active::before {
-  background: #6A9EFF;
+  background: var(--brand-blue);
+  box-shadow: 0 0 12px rgba(79, 140, 255, 0.8);
 }
 
 [data-theme="dark"] .sidebar-tab-icon {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .sidebar-tab-btn:hover .sidebar-tab-icon,
 [data-theme="dark"] .sidebar-tab-btn.active .sidebar-tab-icon {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .sidebar-tab-label {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .sidebar-tab-desc {
-  color: #7D7869;
+  color: var(--dk-text-3);
 }
 
 [data-theme="dark"] .sidebar-tab-btn.active .sidebar-tab-desc {
-  color: rgba(255, 255, 255, 0.85);
+  color: #B9CCF2;
 }
 
 [data-theme="dark"] .sidebar-tab-btn.active .sidebar-tab-label,
@@ -4088,70 +4148,70 @@ body {
 }
 
 [data-theme="dark"] .sidebar-nav-footer {
-  border-top: 1px solid #443F36;
+  border-top: 1px solid var(--dk-line);
 }
 
 [data-theme="dark"] .sidebar-profile-full-btn {
-  background: #34312A;
-  border-color: #443F36;
-  color: #EDEAE0;
+  background: var(--dk-raised);
+  border-color: var(--dk-line);
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .sidebar-profile-full-btn:hover {
-  background: #3B3830;
+  background: var(--dk-hover);
   border-color: #4F8CFF;
 }
 
 [data-theme="dark"] .sidebar-logout-full-btn {
-  background: #3E2322;
-  border-color: #5C2B29;
+  background: var(--dk-danger-bg);
+  border-color: var(--dk-danger-line);
   color: #F87171;
 }
 
 [data-theme="dark"] .sidebar-logout-full-btn:hover {
-  background: #4E2A28;
-  border-color: #EF4444;
+  background: var(--dk-danger-hover);
+  border-color: rgba(248, 113, 113, 0.45);
 }
 
 /* ── MAIN CONTENT & FORMS IN DARK MODE ── */
 [data-theme="dark"] .main-content {
-  background: #201F1A;
+  background: var(--dk-bg);
 }
 
 [data-theme="dark"] .form-panel {
-  background: #2A2822;
-  border-color: #443F36;
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+  background: var(--dk-card);
+  border-color: var(--dk-line);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4), var(--dk-edge);
 }
 
 [data-theme="dark"] .form-panel::before {
-  background: linear-gradient(90deg, #3B75FF 0%, #4F8CFF 50%, #6A9EFF 100%);
+  background: linear-gradient(90deg, transparent, #3068F5 25%, #5CC8FF 60%, transparent);
 }
 
 [data-theme="dark"] .form-panel-title {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .form-panel-subtitle {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .form-section-title {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .form-section-header::after,
 [data-theme="dark"] .form-section-label::after {
-  background: linear-gradient(90deg, #443F36, transparent);
+  background: linear-gradient(90deg, var(--dk-line), transparent);
 }
 
 [data-theme="dark"] .accordion-chevron {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .section-icon-chip {
-  background: #34312A;
-  border: 1px solid #443F36;
+  background: var(--dk-raised);
+  border: 1px solid var(--dk-line);
   color: #4F8CFF;
   box-shadow: none;
 }
@@ -4162,58 +4222,58 @@ body {
 }
 
 [data-theme="dark"] .form-label {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .form-input,
 [data-theme="dark"] .form-textarea,
 [data-theme="dark"] .form-select {
-  background-color: #34312A;
-  border-color: #443F36;
-  color: #EDEAE0;
+  background-color: var(--dk-raised);
+  border-color: var(--dk-line);
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .form-input:hover,
 [data-theme="dark"] .form-textarea:hover,
 [data-theme="dark"] .form-select:hover {
-  background-color: #3B3830;
+  background-color: var(--dk-hover);
   border-color: #4F8CFF;
 }
 
 [data-theme="dark"] .form-input:focus,
 [data-theme="dark"] .form-textarea:focus,
 [data-theme="dark"] .form-select:focus {
-  background-color: #34312A;
+  background-color: var(--dk-raised);
   border-color: #4F8CFF;
   box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.35);
 }
 
 [data-theme="dark"] .form-input::placeholder,
 [data-theme="dark"] .form-textarea::placeholder {
-  color: #7D7869;
+  color: var(--dk-text-3);
 }
 
 [data-theme="dark"] .form-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%23EDEAE0' stroke-opacity='.7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%239AA4B8' stroke-opacity='.7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 [data-theme="dark"] .upload-zone {
-  background: #34312A;
-  border-color: #443F36;
+  background: var(--dk-raised);
+  border-color: var(--dk-line);
 }
 
 [data-theme="dark"] .upload-zone:hover,
 [data-theme="dark"] .upload-zone.dragover {
-  background: #3B3830;
+  background: var(--dk-hover);
   border-color: #4F8CFF;
 }
 
 [data-theme="dark"] .upload-text {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .upload-sub {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .upload-filename {
@@ -4222,121 +4282,124 @@ body {
 
 [data-theme="dark"] .btn-primary,
 [data-theme="dark"] .animated-submit-btn {
-  background: linear-gradient(90deg, #3B75FF 0%, #4F8CFF 50%, #6A9EFF 100%);
+  background: var(--dk-fill);
   color: #ffffff;
-  box-shadow: 0 4px 16px rgba(79, 140, 255, 0.35);
+  box-shadow: var(--shadow-button);
 }
 
 [data-theme="dark"] .btn-primary:hover:not(:disabled),
 [data-theme="dark"] .animated-submit-btn:hover:not(:disabled) {
-  box-shadow: 0 6px 20px rgba(79, 140, 255, 0.45);
+  box-shadow: 0 8px 28px rgba(48, 104, 245, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 /* ── RIGHT UTILITY PANEL IN DARK MODE ── */
 [data-theme="dark"] .right-panel {
-  background: #201F1A;
-  border-left-color: #443F36;
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.3);
+  background: var(--dk-bg);
+  border-left-color: var(--dk-line);
+  box-shadow: none;
 }
 
 [data-theme="dark"] .ghost-container {
-  background: #201F1A;
+  /* The report area is the focal point, so it carries the single ambient glow. */
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 42%, rgba(48, 104, 245, 0.16), transparent 70%),
+    var(--dk-bg);
 }
 
 [data-theme="dark"] .ghost-form-card,
 [data-theme="dark"] .ghost-done-card,
 [data-theme="dark"] .ghost-cta {
-  background: #2A2822;
-  border-color: #443F36;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  background: var(--dk-card);
+  border-color: var(--dk-line);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--dk-line), var(--dk-edge);
 }
 
 [data-theme="dark"] .ghost-form-topbar {
-  background: #34312A;
-  border-bottom-color: #443F36;
+  background: var(--dk-raised);
+  border-bottom-color: var(--dk-line);
 }
 
 [data-theme="dark"] .ghost-form-title {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .ghost-field-label {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .ghost-field-input {
-  background: #34312A;
-  border-color: #443F36;
-  color: #EDEAE0;
+  background: var(--dk-raised);
+  border-color: var(--dk-line);
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .ghost-btn {
-  background: linear-gradient(90deg, #3B75FF 0%, #4F8CFF 50%, #6A9EFF 100%);
+  background: var(--dk-fill);
   color: #ffffff;
 }
 
 [data-theme="dark"] .ghost-process-label {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .ghost-check {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .ghost-done-title,
 [data-theme="dark"] .ghost-cta-title {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .ghost-done-sub,
 [data-theme="dark"] .ghost-cta-desc {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .ghost-done-stat-wrap {
-  background: #34312A;
-  border-color: #443F36;
+  background: var(--dk-raised);
+  border-color: var(--dk-line);
 }
 
 [data-theme="dark"] .ghost-done-stat-val {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .ghost-done-stat-lbl {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .ghost-done-download {
-  background: #34312A;
-  border-color: #443F36;
-  color: #EDEAE0;
+  background: var(--dk-raised);
+  border-color: var(--dk-line);
+  color: var(--dk-text);
 }
 
 /* Scan Loader Card in Dark Mode */
 [data-theme="dark"] .scan-loader-container {
-  background: #201F1A;
+  background: var(--dk-bg);
 }
 
 [data-theme="dark"] .scan-card {
-  background: #2A2822;
-  border-color: #443F36;
+  background: var(--dk-card);
+  border-color: var(--dk-line);
 }
 
 [data-theme="dark"] .scan-card-text {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .scan-card-icon {
-  background: #34312A;
+  background: var(--dk-raised);
   color: #4F8CFF;
 }
 
 [data-theme="dark"] .scan-module-title {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .scan-progress-track {
-  background: #34312A;
+  background: var(--dk-raised);
 }
 
 [data-theme="dark"] .scan-bg-blobs .blob {
@@ -4345,112 +4408,112 @@ body {
 
 /* ── GENERATED REPORTS & PREVIEW TABLES IN DARK MODE ── */
 [data-theme="dark"] .report-header {
-  background: #2A2822;
-  border-color: #443F36;
+  background: var(--dk-card);
+  border-color: var(--dk-line);
 }
 
 [data-theme="dark"] .report-type-label {
-  color: #EDEAE0;
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .report-timestamp {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 
 [data-theme="dark"] .report-ready-badge {
-  background: #1E2A20;
-  border-color: #2E4830;
-  color: #4ADE80;
+  background: var(--dk-live-bg);
+  border-color: var(--dk-live-line);
+  color: var(--dk-live);
 }
 
 [data-theme="dark"] .btn-download {
-  background: #34312A;
-  border-color: #443F36;
-  color: #EDEAE0;
+  background: var(--dk-raised);
+  border-color: var(--dk-line);
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .btn-download:hover:not(:disabled) {
-  background: #3B3830;
+  background: var(--dk-hover);
   border-color: #4F8CFF;
 }
 
 [data-theme="dark"] .btn-download:disabled {
-  border-color: #3A362E;
-  color: #7D7869;
+  border-color: var(--dk-line-soft);
+  color: var(--dk-text-3);
 }
 
 [data-theme="dark"] .native-report-container {
-  background: #2A2822;
-  border-color: #443F36;
+  background: var(--dk-card);
+  border-color: var(--dk-line);
 }
 
 [data-theme="dark"] .audit-table th {
-  background: #34312A;
-  color: #A39E8F;
-  border-bottom-color: #443F36;
+  background: var(--dk-raised);
+  color: var(--dk-text-2);
+  border-bottom-color: var(--dk-line);
 }
 
 [data-theme="dark"] .audit-table td {
-  border-bottom-color: #3A362E;
-  color: #EDEAE0;
+  border-bottom-color: var(--dk-line-soft);
+  color: var(--dk-text);
 }
 
 [data-theme="dark"] .audit-table tr:hover {
-  background: #34312A;
+  background: var(--dk-raised);
 }
 
 [data-theme="dark"] .iframe-container {
   background: #ffffff;
-  border-color: #443F36;
+  border-color: var(--dk-line);
 }
 
 /* ── ADMIN PAGES IN DARK MODE ── */
 [data-theme="dark"] .admin-page-container {
-  background-color: #201F1A !important;
-  color: #EDEAE0 !important;
+  background-color: var(--dk-bg) !important;
+  color: var(--dk-text) !important;
 }
 
 [data-theme="dark"] .admin-header-subtitle {
-  color: #A39E8F !important;
+  color: var(--dk-text-2) !important;
 }
 
 [data-theme="dark"] .admin-logout-btn {
-  background-color: #3E2322 !important;
-  border-color: #5C2B29 !important;
+  background-color: var(--dk-danger-bg) !important;
+  border-color: var(--dk-danger-line) !important;
   color: #F87171 !important;
 }
 
 /* ── PROFILE PAGES IN DARK MODE ── */
 [data-theme="dark"] .profile-page-container {
-  background-color: #201F1A !important;
-  color: #EDEAE0 !important;
+  background-color: var(--dk-bg) !important;
+  color: var(--dk-text) !important;
 }
 
 [data-theme="dark"] .profile-page-container .bg-white {
-  background-color: #2A2822 !important;
-  border-color: #443F36 !important;
+  background-color: var(--dk-card) !important;
+  border-color: var(--dk-line) !important;
 }
 
 [data-theme="dark"] .profile-page-container .bg-slate-50,
 [data-theme="dark"] .profile-page-container .bg-slate-50\/50 {
-  background-color: #34312A !important;
+  background-color: var(--dk-raised) !important;
 }
 
 [data-theme="dark"] .profile-page-container .border-slate-100,
 [data-theme="dark"] .profile-page-container .border-slate-200,
 [data-theme="dark"] .profile-page-container .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #443F36 !important;
+  border-color: var(--dk-line) !important;
 }
 
 [data-theme="dark"] .profile-page-container .text-slate-900,
 [data-theme="dark"] .profile-page-container .text-slate-700 {
-  color: #EDEAE0 !important;
+  color: var(--dk-text) !important;
 }
 
 [data-theme="dark"] .profile-page-container .text-slate-600,
 [data-theme="dark"] .profile-page-container .text-slate-500,
 [data-theme="dark"] .profile-page-container .text-slate-400 {
-  color: #A39E8F !important;
+  color: var(--dk-text-2) !important;
 }
 
 [data-theme="dark"] .profile-page-container .text-blue-900 {
@@ -4459,7 +4522,7 @@ body {
 
 [data-theme="dark"] .profile-page-container .hover\:bg-slate-50\/50:hover,
 [data-theme="dark"] .profile-page-container .hover\:bg-slate-100:hover {
-  background-color: #34312A !important;
+  background-color: var(--dk-raised) !important;
 }
 
 [data-theme="dark"] .profile-page-container .bg-red-50 {
@@ -4514,43 +4577,43 @@ body {
 }
 
 [data-theme="dark"] .admin-tab-btn {
-  color: #A39E8F;
+  color: var(--dk-text-2);
 }
 [data-theme="dark"] .admin-tab-btn.active {
-  background: #2A2822;
-  color: #EDEAE0;
+  background: var(--dk-card);
+  color: var(--dk-text);
 }
 [data-theme="dark"] .admin-table-th,
 [data-theme="dark"] .admin-page-container [style*="color: rgba(25, 25, 25, 0.5)"],
 [data-theme="dark"] .admin-page-container [style*="color: rgba(25,25,25,0.5)"] {
-  color: #A39E8F !important;
+  color: var(--dk-text-2) !important;
 }
 
 [data-theme="dark"] .admin-page-container [style*="color: rgba(25, 25, 25, 0.6)"],
 [data-theme="dark"] .admin-page-container [style*="color: rgba(25,25,25,0.6)"] {
-  color: #C2BFB5 !important;
+  color: var(--dk-text-soft) !important;
 }
 
 [data-theme="dark"] .admin-page-container [style*="color: rgba(25, 25, 25, 0.7)"],
 [data-theme="dark"] .admin-page-container [style*="color: rgba(25,25,25,0.7)"] {
-  color: #D1CFC7 !important;
+  color: var(--dk-text-soft) !important;
 }
 
 [data-theme="dark"] .admin-page-container [style*="color: rgba(25, 25, 25, 0.4)"],
 [data-theme="dark"] .admin-page-container [style*="color: rgba(25,25,25,0.4)"] {
-  color: #888478 !important;
+  color: var(--dk-text-3) !important;
 }
 
-[data-theme="dark"] .admin-page-container [style*="var(--color-text-muted)"] { color: #A39E8F !important; }
-[data-theme="dark"] .admin-page-container [style*="var(--color-text-sub)"] { color: #C2BFB5 !important; }
-[data-theme="dark"] .admin-page-container [style*="var(--color-text-main)"] { color: #EDEAE0 !important; }
+[data-theme="dark"] .admin-page-container [style*="var(--color-text-muted)"] { color: var(--dk-text-2) !important; }
+[data-theme="dark"] .admin-page-container [style*="var(--color-text-sub)"] { color: var(--dk-text-soft) !important; }
+[data-theme="dark"] .admin-page-container [style*="var(--color-text-main)"] { color: var(--dk-text) !important; }
 [data-theme="light"] .admin-page-container [style*="var(--color-text-muted)"] { color: rgba(25,25,25,0.5) !important; }
 [data-theme="light"] .admin-page-container [style*="var(--color-text-sub)"] { color: rgba(25,25,25,0.7) !important; }
 [data-theme="light"] .admin-page-container [style*="var(--color-text-main)"] { color: var(--color-dark) !important; }
 
 /* Admin Analytics Chart override */
 [data-theme="dark"] .admin-page-container .recharts-text {
-  fill: #A39E8F !important;
+  fill: var(--dk-text-2) !important;
 }
 
 /* ── MODALS IN DARK MODE ── */
@@ -4561,36 +4624,36 @@ body {
 
 [data-theme="dark"] .support-modal-container,
 [data-theme="dark"] .auth-modal-container {
-  background-color: #2A2822 !important;
-  border: 1px solid #443F36 !important;
-  color: #EDEAE0 !important;
+  background-color: var(--dk-card) !important;
+  border: 1px solid var(--dk-line) !important;
+  color: var(--dk-text) !important;
 }
 
 [data-theme="dark"] .support-modal-container .bg-white {
-  background-color: #2A2822 !important;
+  background-color: var(--dk-card) !important;
 }
-[data-theme="dark"] .support-modal-container .bg-gradient-to-r {
-  background: #34312A !important;
+[data-theme="dark"] .support-modal-container .bg-gradient-to-r.from-slate-50 {
+  background: var(--dk-raised) !important;
 }
 [data-theme="dark"] .support-modal-container .bg-slate-50,
 [data-theme="dark"] .support-modal-container .bg-slate-50\/50,
 [data-theme="dark"] .support-modal-container .hover\:bg-slate-100:hover,
 [data-theme="dark"] .support-modal-container input,
 [data-theme="dark"] .support-modal-container textarea {
-  background-color: #34312A !important;
+  background-color: var(--dk-raised) !important;
 }
 [data-theme="dark"] .support-modal-container .border-slate-100,
 [data-theme="dark"] .support-modal-container .border-slate-200 {
-  border-color: #443F36 !important;
+  border-color: var(--dk-line) !important;
 }
 [data-theme="dark"] .support-modal-container .text-slate-900,
 [data-theme="dark"] .support-modal-container .text-slate-800 {
-  color: #EDEAE0 !important;
+  color: var(--dk-text) !important;
 }
 [data-theme="dark"] .support-modal-container .text-slate-600,
 [data-theme="dark"] .support-modal-container .text-slate-500,
 [data-theme="dark"] .support-modal-container .text-slate-400 {
-  color: #A39E8F !important;
+  color: var(--dk-text-2) !important;
 }
 
 [data-theme="dark"] .support-modal-container .peer:checked ~ div.peer-checked\:bg-blue-50,
@@ -4618,14 +4681,14 @@ body {
 
 [data-theme="dark"] .support-modal-container .bg-emerald-50,
 [data-theme="dark"] .support-modal-container .hover\:bg-emerald-100:hover {
-  background-color: rgba(16, 185, 129, 0.15) !important;
+  background-color: var(--dk-live-bg) !important;
 }
 [data-theme="dark"] .support-modal-container .border-emerald-200 {
-  border-color: rgba(16, 185, 129, 0.3) !important;
+  border-color: var(--dk-live-line) !important;
 }
 [data-theme="dark"] .support-modal-container .text-emerald-800,
 [data-theme="dark"] .support-modal-container .text-emerald-600 {
-  color: #34D399 !important;
+  color: var(--dk-live) !important;
 }
 
 [data-theme="dark"] .support-modal-container .bg-amber-50 {
@@ -4639,6 +4702,344 @@ body {
   color: #FBBF24 !important;
 }
 
+
+/* ============================================================
+   DARK THEME — COMPONENT REFINEMENTS
+   Covers components whose light colours come from Tailwind utilities, inline
+   styles or SVG attributes and therefore never read the shared tokens.
+   !important appears only where an inline style or an earlier !important rule
+   must be beaten. Everything here is colour only; markup is unchanged.
+   ============================================================ */
+
+/* Navbar status: lime means the API answered; offline keeps the base red. */
+[data-theme="dark"] .api-health-badge.online .api-health-dot {
+  background-color: var(--dk-live);
+  box-shadow: 0 0 10px rgba(185, 245, 106, 0.55);
+}
+
+[data-theme="dark"] .mobile-menu-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* BETA tags (TabNav, AdsAuditForm, UiUxAuditForm). An inset ring is used
+   instead of a border so the badge keeps its exact size. */
+[data-theme="dark"] .sidebar-tab-beta-badge {
+  background: var(--dk-blue-tint);
+  color: var(--dk-blue-soft);
+  box-shadow: inset 0 0 0 1px var(--dk-blue-line);
+  opacity: 1;
+}
+
+[data-theme="dark"] .sidebar-tab-btn.active .sidebar-tab-icon {
+  color: var(--dk-blue-soft);
+}
+
+/* ErrorBanner.js: the base dark-red copy is unreadable on a dark tint. */
+[data-theme="dark"] .error-banner,
+[data-theme="dark"] .error-banner-close {
+  color: #FCA5A5;
+}
+
+/* Suspension notice rendered by dashboard/page.js with inline light colours. */
+[data-theme="dark"] .suspension-notice {
+  background: var(--dk-danger-bg) !important;
+  border-color: rgba(248, 113, 113, 0.4) !important;
+  color: #FCA5A5 !important;
+}
+
+/* ── Generating state: GhostReportPreview.js and ScanCardLoader.js ── */
+/* SVG presentation attributes lose to CSS, so no !important is needed. */
+[data-theme="dark"] .ghost-spinner-ring circle:first-of-type {
+  stroke: rgba(255, 255, 255, 0.07);
+}
+[data-theme="dark"] #ghostGrad stop:first-child {
+  stop-color: #3068F5;
+}
+[data-theme="dark"] .ghost-progress-track {
+  background: rgba(255, 255, 255, 0.07);
+}
+[data-theme="dark"] .ghost-progress-fill {
+  background: linear-gradient(90deg, #3068F5, #5CC8FF);
+}
+/* Finished steps are completed activity, one of the approved lime uses. */
+[data-theme="dark"] .ghost-check-icon {
+  background: var(--dk-live);
+  color: #10170A;
+}
+[data-theme="dark"] .ghost-done-badge {
+  background: var(--dk-fill);
+  box-shadow: 0 8px 28px rgba(48, 104, 245, 0.35);
+}
+[data-theme="dark"] .ghost-done-stat-divider {
+  background: var(--dk-line);
+}
+/* Match the base selector's specificity; otherwise inactive labels stay ink
+   coloured and disappear against the dark card. */
+[data-theme="dark"] .scan-card.inactive .scan-card-text {
+  color: var(--dk-text-3);
+}
+[data-theme="dark"] .scan-card.active {
+  border-color: var(--dk-blue-line);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 32px rgba(79, 140, 255, 0.12), var(--dk-edge);
+}
+[data-theme="dark"] .scan-card-icon.active-icon {
+  background: var(--dk-fill);
+  color: #ffffff;
+}
+[data-theme="dark"] .micro-visual-search {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ── Social audit table: SocialAuditTable.js / EngagementDashboard.js ── */
+[data-theme="dark"] .method-label,
+[data-theme="dark"] .engagement-stats,
+[data-theme="dark"] .pdf-loading-note {
+  color: var(--dk-text-2);
+}
+[data-theme="dark"] .insight-content p,
+[data-theme="dark"] .insight-visual p,
+[data-theme="dark"] .insight-recommendation p {
+  color: var(--dk-text-soft);
+}
+[data-theme="dark"] .stage-mofu {
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--dk-warn);
+}
+[data-theme="dark"] .stage-bofu {
+  background: var(--dk-live-bg);
+}
+
+/* ── Ads audit results: AdsLibraryTable.js (Tailwind gray/indigo utilities) ──
+   The translucent-white selectors escape Tailwind's slash in the class name. */
+[data-theme="dark"] .ads-audit-container {
+  background: transparent;
+}
+[data-theme="dark"] .ads-audit-container .bg-white {
+  background: var(--dk-card);
+}
+[data-theme="dark"] .ads-audit-container .bg-gray-50,
+[data-theme="dark"] .ads-audit-container .bg-white\/80 {
+  background: var(--dk-raised);
+}
+[data-theme="dark"] .ads-audit-container .bg-gradient-to-r,
+[data-theme="dark"] .ads-audit-container .bg-gradient-to-br {
+  background: linear-gradient(120deg, rgba(79, 140, 255, 0.14), rgba(79, 140, 255, 0.04));
+}
+[data-theme="dark"] .ads-audit-container :is(.border-gray-100, .border-gray-200, .border-gray-300, .border-indigo-50, .border-indigo-100) {
+  border-color: var(--dk-line);
+}
+[data-theme="dark"] .ads-audit-container :is(.text-gray-900, .text-gray-800, .text-indigo-900) {
+  color: var(--dk-text);
+}
+[data-theme="dark"] .ads-audit-container .text-gray-700 {
+  color: var(--dk-text-soft);
+}
+[data-theme="dark"] .ads-audit-container :is(.text-gray-600, .text-gray-500) {
+  color: var(--dk-text-2);
+}
+[data-theme="dark"] .ads-audit-container :is(.text-gray-400, .text-gray-300) {
+  color: var(--dk-text-3);
+}
+[data-theme="dark"] .ads-audit-container :is(.bg-blue-50, .bg-indigo-50, .bg-blue-50\/50, .bg-purple-50\/50) {
+  background: var(--dk-blue-tint);
+}
+[data-theme="dark"] .ads-audit-container :is(.hover\:bg-blue-100, .hover\:bg-indigo-100):hover {
+  background: rgba(79, 140, 255, 0.24);
+}
+[data-theme="dark"] .ads-audit-container :is(.text-blue-600, .text-blue-800, .text-indigo-500, .text-indigo-600, .text-purple-500, .text-purple-800, .text-pink-500) {
+  color: var(--dk-blue-soft);
+}
+[data-theme="dark"] .ads-audit-container .bg-orange-50\/50 {
+  background: rgba(251, 191, 36, 0.1);
+}
+[data-theme="dark"] .ads-audit-container .text-orange-800 {
+  color: var(--dk-warn);
+}
+[data-theme="dark"] .ads-audit-container .bg-emerald-50\/50 {
+  background: var(--dk-live-bg);
+}
+[data-theme="dark"] .ads-audit-container .bg-emerald-200 {
+  background: var(--dk-live);
+  color: #10170A;
+}
+[data-theme="dark"] .ads-audit-container :is(.text-emerald-600, .text-emerald-800) {
+  color: var(--dk-live);
+}
+
+/* ── Ads form helper controls: AdsAuditForm.js ── */
+[data-theme="dark"] .form-panel :is(.bg-blue-50, .bg-blue-100) {
+  background-color: var(--dk-blue-tint);
+}
+[data-theme="dark"] .form-panel .hover\:bg-blue-200:hover {
+  background-color: rgba(79, 140, 255, 0.24);
+}
+[data-theme="dark"] .form-panel :is(.text-blue-600, .text-blue-700, .text-blue-800) {
+  color: var(--dk-blue-soft);
+}
+[data-theme="dark"] .form-panel .text-slate-800 {
+  color: var(--dk-text);
+}
+[data-theme="dark"] .form-panel :is(.border-blue-100, .border-\[\#b7d0ff\]) {
+  border-color: var(--dk-blue-line);
+}
+
+/* ── Admin shell: AdminWorkspace.js uses inline styles, hence !important ── */
+[data-theme="dark"] .admin-page-container {
+  background-image: radial-gradient(ellipse 55% 380px at 60% -80px, rgba(48, 104, 245, 0.16), transparent) !important;
+  background-repeat: no-repeat !important;
+}
+[data-theme="dark"] .admin-logout-btn:hover {
+  background-color: var(--dk-danger-hover) !important;
+}
+/* Refresh button and suspend dialog declare a literal white background. */
+[data-theme="dark"] .admin-page-container [style*="background: white"],
+[data-theme="dark"] .admin-page-container [style*="background:white"] {
+  background: var(--dk-raised) !important;
+}
+/* White text on the light error red is too faint, so filled buttons go deeper. */
+[data-theme="dark"] .admin-page-container button[style*="background: var(--color-error)"] {
+  background: #DC2626 !important;
+}
+/* The suspend reason field has no background of its own. */
+[data-theme="dark"] .admin-page-container textarea:not([style*="background"]):not([class]) {
+  background: var(--dk-bg);
+  color: var(--dk-text);
+}
+[data-theme="dark"] .admin-page-container tbody tr[style] {
+  border-bottom-color: var(--dk-line-soft) !important;
+}
+[data-theme="dark"] .admin-page-container tbody tr[style]:hover {
+  background: rgba(79, 140, 255, 0.06) !important;
+}
+/* Analytics chart: Recharts writes the teal series as SVG attributes. */
+[data-theme="dark"] .admin-page-container .recharts-surface [stroke="#0d9488"] {
+  stroke: var(--dk-live);
+}
+[data-theme="dark"] .admin-page-container .recharts-surface [fill="#0d9488"] {
+  fill: var(--dk-live);
+}
+
+/* ── Support dialog: SupportModal.js ── */
+/* Beats the blanket .bg-white/.border rules above, which use !important. */
+[data-theme="dark"] .support-modal-container :is(.bg-gradient-to-r, .bg-gradient-to-br).from-blue-600 {
+  background: var(--dk-fill) !important;
+}
+[data-theme="dark"] .support-modal-container :is(.bg-blue-100, .bg-indigo-100) {
+  background-color: var(--dk-blue-tint);
+}
+[data-theme="dark"] .support-modal-container .hover\:bg-indigo-50:hover {
+  background-color: rgba(79, 140, 255, 0.2);
+}
+[data-theme="dark"] .support-modal-container :is(.text-blue-600, .text-indigo-500, .text-indigo-600) {
+  color: var(--dk-blue-soft);
+}
+[data-theme="dark"] .support-modal-container .hover\:border-blue-300:hover,
+[data-theme="dark"] .support-modal-container :is(input, textarea):focus {
+  border-color: var(--brand-blue) !important;
+}
+[data-theme="dark"] .support-modal-container .bg-red-50 {
+  background-color: var(--dk-danger-bg);
+}
+[data-theme="dark"] .support-modal-container .border-red-100 {
+  border-color: var(--dk-danger-line);
+}
+[data-theme="dark"] .support-modal-container .text-red-600 {
+  color: #FCA5A5;
+}
+[data-theme="dark"] .support-modal-container .text-emerald-500 {
+  color: var(--dk-live);
+}
+[data-theme="dark"] .support-modal-container .from-emerald-100 {
+  background: var(--dk-live-bg);
+}
+
+/* ── Profile page badges and states: dashboard/profile/page.js ── */
+[data-theme="dark"] .profile-page-container .hover\:bg-slate-100:hover {
+  background-color: var(--dk-hover) !important;
+}
+[data-theme="dark"] .profile-page-container .bg-slate-100 {
+  background-color: var(--dk-raised);
+}
+[data-theme="dark"] .profile-page-container .bg-white\/50 {
+  background-color: rgba(7, 9, 14, 0.6);
+}
+[data-theme="dark"] .profile-page-container .text-slate-300 {
+  color: var(--dk-text-3);
+}
+[data-theme="dark"] .profile-page-container .bg-blue-100 {
+  background-color: var(--dk-blue-tint);
+}
+[data-theme="dark"] .profile-page-container .text-blue-700 {
+  color: var(--dk-blue-soft);
+}
+[data-theme="dark"] .profile-page-container .bg-red-100 {
+  background-color: var(--dk-danger-hover);
+}
+[data-theme="dark"] .profile-page-container .text-red-700 {
+  color: #FCA5A5;
+}
+[data-theme="dark"] .profile-page-container .bg-amber-100 {
+  background-color: rgba(251, 191, 36, 0.12);
+}
+[data-theme="dark"] .profile-page-container .text-amber-700 {
+  color: var(--dk-warn);
+}
+[data-theme="dark"] .profile-page-container :is(.bg-green-50, .bg-green-100) {
+  background-color: var(--dk-live-bg);
+}
+[data-theme="dark"] .profile-page-container .border-green-200 {
+  border-color: var(--dk-live-line);
+}
+[data-theme="dark"] .profile-page-container :is(.text-green-700, .text-green-800) {
+  color: var(--dk-live);
+}
+
+/* ── Change-password dialog: AuthModal.js opened from the profile page ── */
+[data-theme="dark"] .auth-modal-overlay {
+  background: rgba(3, 5, 10, 0.72);
+}
+[data-theme="dark"] .auth-close-btn {
+  background: rgba(255, 255, 255, 0.06);
+}
+[data-theme="dark"] .auth-close-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+/* The recovery paragraph sets an inline slate colour, hence !important. */
+[data-theme="dark"] .auth-modal-left p[style] {
+  color: var(--dk-text-2) !important;
+}
+[data-theme="dark"] .auth-header p,
+[data-theme="dark"] .auth-toggle {
+  color: var(--dk-text-2);
+}
+[data-theme="dark"] .auth-icon,
+[data-theme="dark"] .auth-password-toggle {
+  color: var(--dk-text-3);
+}
+[data-theme="dark"] .auth-input-wrapper input,
+[data-theme="dark"] .auth-input-wrapper input:focus {
+  background: var(--dk-raised);
+}
+[data-theme="dark"] .auth-input-wrapper input:not(:focus) {
+  border-color: var(--dk-line);
+}
+[data-theme="dark"] .auth-submit-btn {
+  background: var(--dk-fill);
+}
+[data-theme="dark"] .auth-modal-right {
+  background: linear-gradient(135deg, #1D4FE0, #0A1A4F);
+}
+
+/* ── Privacy controls: CookieBanner.js (mounted globally in layout.js) ── */
+[data-theme="dark"] .privacy-choices-btn {
+  background: var(--dk-card);
+  border-color: var(--dk-line);
+  color: var(--dk-text-2);
+}
+[data-theme="dark"] .privacy-banner {
+  background: var(--dk-card);
+  border-color: var(--dk-line);
+}
 
 /* Reduced Motion Override */
 @media (prefers-reduced-motion: reduce) {
