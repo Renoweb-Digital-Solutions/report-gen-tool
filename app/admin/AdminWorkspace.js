@@ -13,6 +13,9 @@ import AnalyticsDashboard from './AnalyticsDashboard';
 import TicketDesk from './TicketDesk';
 // The feedback inbox owns paginated reads/errors independently of account tools.
 import FeedbackInbox from './FeedbackInbox';
+// The agent control room owns its polling/errors and uses admin cookies only.
+import AgentControlRoom from './AgentControlRoom';
+import { Bot } from 'lucide-react';
 import styles from './admin.module.css';
 import React, { useEffect, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
@@ -134,6 +137,14 @@ export default function AdminPanel({ initialSection = 'users' }) {
   /** Load section records after authorization. Read failures stay local, and version checks reject stale responses after navigation or a newer refresh. */
   const fetchData = async (isRefresh = false) => {
     const version = ++requestVersion.current;
+    // The agent control room owns all its reads. Do not make ticket-service
+    // availability or unrelated customer data delay this route's entry.
+    if (activeTab === 'agents') {
+      setLoading(false);
+      setRefreshing(false);
+      setError(null);
+      return;
+    }
     if (isRefresh) setRefreshing(true);
     try {
       // Read only the current section. Analytics has its own error/retry state.
@@ -189,7 +200,16 @@ export default function AdminPanel({ initialSection = 'users' }) {
   };
 
   // Feedback is route-backed like the other sections and owns its own read state.
-  const sectionTitle = activeTab === 'feedback' ? 'User Feedback' : activeTab === 'analytics' ? 'Product Analytics' : activeTab === 'tickets' ? 'Support Tickets' : 'User Accounts';
+  // Agent navigation has its own title; human account actions remain separate.
+  const sectionTitle = activeTab === 'agents'
+    ? 'Agent Operations'
+    : activeTab === 'feedback'
+      ? 'User Feedback'
+      : activeTab === 'analytics'
+        ? 'Product Analytics'
+        : activeTab === 'tickets'
+          ? 'Support Tickets'
+          : 'User Accounts';
   const totalReports = users.reduce((acc, user) => acc + (user.report_count || 0), 0);
   const totalUsers = users.length;
 
@@ -209,6 +229,8 @@ export default function AdminPanel({ initialSection = 'users' }) {
           {/* Feedback identity and comments are only fetched inside this protected section. */}
           <Link href="/admin/feedback" aria-current={activeTab === 'feedback' ? 'page' : undefined}><MessageSquare size={19} />Feedback</Link>
           <Link href="/admin/analytics" aria-current={activeTab === 'analytics' ? 'page' : undefined}><BarChart3 size={19} />Analytics</Link>
+          {/* Dedicated platform-agent operations, distinct from customer accounts. */}
+          <Link href="/admin/agents" aria-current={activeTab === 'agents' ? 'page' : undefined}><Bot size={19} />Paperclip Agent</Link>
         </nav>
         <div className={styles.railNote}><ShieldCheck size={18} /><span>Admin access<br /><small>Accounts, support & insights</small></span></div>
       </aside>
@@ -223,7 +245,17 @@ export default function AdminPanel({ initialSection = 'users' }) {
               </div>
               <h1 style={{ fontSize: '28px', fontWeight: 700, color: 'var(--color-dark)', letterSpacing: '-0.02em', margin: 0 }}>{sectionTitle}</h1>
             </div>
-            <p className="admin-header-subtitle" style={{ color: 'rgba(25,25,25,0.6)', fontSize: '14px', marginLeft: '40px', margin: 0 }}>{activeTab === 'feedback' ? 'See how users feel and what they want to share.' : activeTab === 'analytics' ? 'Understand what people use, choose and return to.' : activeTab === 'tickets' ? 'Keep customer questions and issues in one place.' : 'Manage accounts and review recorded report activity.'}</p>
+            <p className="admin-header-subtitle" style={{ color: 'rgba(25,25,25,0.6)', fontSize: '14px', marginLeft: '40px', margin: 0 }}>
+              {activeTab === 'agents'
+                ? 'Follow Paperclip activity, review errors and manage its connections.'
+                : activeTab === 'feedback'
+                  ? 'See how users feel and what they want to share.'
+                  : activeTab === 'analytics'
+                    ? 'Understand what people use, choose and return to.'
+                    : activeTab === 'tickets'
+                      ? 'Keep customer questions and issues in one place.'
+                      : 'Manage accounts and review recorded report activity.'}
+            </p>
           </div>
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -276,7 +308,8 @@ export default function AdminPanel({ initialSection = 'users' }) {
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
           style={{ background: 'var(--color-white)', borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-card)', border: '1px solid var(--color-border)', overflow: 'hidden' }}>
           
-          <div className={styles.toolbar}>
+          {/* Agent operations provide their own controls and visual hierarchy. */}
+          {activeTab !== 'agents' && <div className={styles.toolbar}>
             <span>{sectionTitle}</span>
             {/* Feedback has its own refresh action and is a read-only inbox. */}
             {activeTab !== 'tickets' && activeTab !== 'feedback' && <button
@@ -293,10 +326,10 @@ export default function AdminPanel({ initialSection = 'users' }) {
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
               {refreshing ? 'Refreshing...' : 'Refresh'}
             </button>}
-          </div>
+          </div>}
           
-          <div style={{ overflowX: 'auto' }}>
-            {activeTab === 'feedback' ? <FeedbackInbox /> : activeTab === 'analytics' ? <AnalyticsDashboard /> : activeTab === 'users' ? (
+          <div style={{ overflowX: 'auto', padding: activeTab === 'agents' ? '20px' : undefined }}>
+            {activeTab === 'agents' ? <AgentControlRoom /> : activeTab === 'feedback' ? <FeedbackInbox /> : activeTab === 'analytics' ? <AnalyticsDashboard /> : activeTab === 'users' ? (
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr className="admin-table-header-row">
