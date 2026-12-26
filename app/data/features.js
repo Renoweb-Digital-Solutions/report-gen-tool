@@ -14,8 +14,8 @@ export const FEATURES = {
     eyebrow: 'SEO & Technical Audit',
     seo: {
       url: 'https://flawdits.com/website-anatomy',
-      metaTitle: 'Website Anatomy: SEO & Technical Health Audit Tool | Flawdits',
-      metaDescription: 'Run a website audit covering authority, technical health grades, backlinks, organic keywords, traffic estimates and AI visibility in one client-ready report.',
+      metaTitle: 'Website SEO Audit Report for Clients | Flawdits',
+      metaDescription: 'Run a technical SEO audit that grades site health, Core Web Vitals, backlinks and keywords, then export a client-ready PDF with fixes ranked by severity.',
       primaryKeyword: 'website SEO audit tool',
     },
     // # Supplied coverage and definitions stay together for editorial review.
@@ -28,8 +28,8 @@ export const FEATURES = {
     eyebrow: 'Local SEO & Google Business',
     seo: {
       url: 'https://flawdits.com/gmb-audit',
-      metaTitle: 'GMB Audit Tool: Google Business Profile & Local SEO Check | Flawdits',
-      metaDescription: 'Audit any Google Business Profile listing for completeness, reviews, local search visibility and competitor benchmarks in one report.',
+      metaTitle: 'Google Business Profile Audit Tool (GMB) | Flawdits',
+      metaDescription: 'Audit any Google Business Profile: completeness, reviews, categories and local competitor benchmarks, with a priority fix list you can send to clients.',
       primaryKeyword: 'Google Business Profile audit tool',
     },
     // # Revised manuscript preserves the headings and limits claims to documented outputs.
@@ -45,8 +45,8 @@ export const FEATURES = {
     eyebrow: 'B2B Brand & Content Strategy',
     seo: {
       url: 'https://flawdits.com/linkedin-audit',
-      metaTitle: 'LinkedIn Company Page Audit Tool: Content Strategy Review | Flawdits',
-      metaDescription: 'Audit LinkedIn company pages for posting consistency, engagement, media mix and TOFU/MOFU/BOFU content balance in a client-ready report.',
+      metaTitle: 'LinkedIn Company Page Audit Tool | Flawdits',
+      metaDescription: 'Audit a LinkedIn company page: posting consistency, engagement, media mix and content funnel balance, with clear next steps in a client-ready report.',
       primaryKeyword: 'LinkedIn company page audit tool',
     },
     hero: {
@@ -114,8 +114,8 @@ export const FEATURES = {
     eyebrow: 'Cross-Platform Brand Alignment',
     seo: {
       url: 'https://flawdits.com/visual-brand-match',
-      metaTitle: 'Visual Brand Match: Brand Consistency Audit Tool | Flawdits',
-      metaDescription: 'Compare website and Instagram visuals against your brand\'s colors and identity to score consistency and flag misalignment.',
+      metaTitle: 'Brand Consistency Audit Tool | Flawdits',
+      metaDescription: 'Check whether your website and Instagram match your brand colours and visual identity. Get a brand consistency score and a list of mismatches to fix.',
       primaryKeyword: 'visual brand consistency audit tool',
     },
     hero: {
@@ -183,8 +183,8 @@ export const FEATURES = {
     eyebrow: 'AI Search & GEO Intelligence',
     seo: {
       url: 'https://flawdits.com/ai-visibility-audit',
-      metaTitle: 'AI Visibility Audit Tool: Brand Presence in AI Search | Flawdits',
-      metaDescription: 'Check your AI Visibility Score, AI mentions and llms.txt readiness to see how discoverable your brand is in ChatGPT and AI-powered search.',
+      metaTitle: 'AI Visibility Audit: Is Your Brand in ChatGPT? | Flawdits',
+      metaDescription: 'Check whether ChatGPT and AI search mention your brand, which pages they cite and if llms.txt exists. Get an AI visibility score next to your SEO data.',
       primaryKeyword: 'AI visibility audit tool',
     },
     hero: {
@@ -235,8 +235,8 @@ export const FEATURES = {
     eyebrow: 'Personal Profile & Content Strategy Review',
     seo: {
       url: 'https://flawdits.com/linkedin-personal-audit',
-      metaTitle: 'LinkedIn Personal Audit Tool | Flawdits',
-      metaDescription: 'Benchmark a founder\'s or executive\'s real LinkedIn performance.',
+      metaTitle: 'LinkedIn Profile Audit Tool for Founders | Flawdits',
+      metaDescription: 'Audit a founder\'s or executive\'s LinkedIn profile: posting cadence, engagement, top posts and content funnel mix, with a plan to grow reach.',
       primaryKeyword: 'LinkedIn personal audit',
     },
     hero: {
@@ -299,7 +299,7 @@ export const FEATURES = {
     seo: {
       url: 'https://flawdits.com/what-is-flawdits',
       metaTitle: 'What Is Flawdits? | Digital Presence Audit Platform',
-      metaDescription: 'Flawdits is a digital presence audit platform that combines website, Google Business Profile, Instagram, LinkedIn, visual brand consistency, and AI search visibility.',
+      metaDescription: 'Flawdits is a digital presence audit platform: one graded report on website, GBP, Instagram, LinkedIn, brand and AI visibility.',
       primaryKeyword: 'what is flawdits',
     },
     hero: {
@@ -458,8 +458,8 @@ export const FEATURES = {
     eyebrow: 'Page Experience & UI',
     seo: {
       url: 'https://flawdits.com/ui-ux-audit',
-      metaTitle: 'UI/UX Page Audit Tool: Design, UX & Core Metrics | Flawdits',
-      metaDescription: 'Audit your UI/UX, capture full-page screenshots, check accessibility (Axe-core), and evaluate Core Web Vitals to improve conversion rates.',
+      metaTitle: 'Website UI/UX Audit Tool with Accessibility | Flawdits',
+      metaDescription: 'Audit a page\'s UI/UX: responsive screenshots, Core Web Vitals and axe-core accessibility checks, explained in plain English with an action plan.',
       primaryKeyword: 'UI UX audit tool',
     },
     hero: {

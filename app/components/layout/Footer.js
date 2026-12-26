@@ -162,6 +162,9 @@ export function Footer() {
                 <li>
                   <Link href="/faq" className="hover:text-white transition-colors">FAQ & Support</Link>
                 </li>
+                <li>
+                  <Link href="/contact" className="hover:text-white transition-colors">Contact Us</Link>
+                </li>
                 {/* Keep the PDF-based glossary reachable from every public page,
                     including touch devices where dropdown navigation is closed. */}
                 <li>

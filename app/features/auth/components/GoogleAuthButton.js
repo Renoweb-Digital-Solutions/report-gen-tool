@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { Google_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Loader2 } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import styles from '../google.module.css';
@@ -10,11 +10,20 @@ import styles from '../google.module.css';
 // Google's current button typography is Google Sans Medium. next/font hosts the
 // font with the application, following the existing Flawdits font-loading pattern.
 // The bundled G asset is downloaded from Google's official branding documentation.
-// Next's bundled metrics do not include Google Sans. Disable only its automatic
-// size-adjust calculation, which otherwise warns on every compilation. Continue
-// self-hosting the requested font and use explicit local fallbacks while loading.
-const googleSans = Google_Sans({
-  subsets: ['latin'], weight: '500', display: 'swap',
+//
+// The font is loaded with next/font/local from a committed file
+// (app/fonts/GoogleSans-Medium-Latin.woff2: Google Fonts' "latin" subset of
+// Google Sans v77, weight 500) rather than next/font/google. next/font/google
+// fetches from Google during every build, and Google's occasional
+// "/l/font?kit=...&..." URLs make Next.js 16.2.x Turbopack builds fail at random
+// on Vercel (vercel/next.js#99114). See the SITE FONTS banner in app/layout.js.
+//
+// adjustFontFallback is disabled so no size-adjusted fallback face is generated,
+// keeping the button's loading appearance as before: plain Arial until the
+// font arrives, then Google Sans (display: swap).
+const googleSans = localFont({
+  src: '../../../fonts/GoogleSans-Medium-Latin.woff2',
+  weight: '500', style: 'normal', display: 'swap',
   adjustFontFallback: false, fallback: ['Arial', 'sans-serif'],
 });
 

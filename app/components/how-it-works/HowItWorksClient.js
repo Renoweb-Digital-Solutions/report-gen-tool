@@ -6,8 +6,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Check, Sparkles, Layers, FileText, Download, ShieldCheck, ChevronDown, CheckCircle2, Globe, MapPin, Camera, Briefcase, Palette, MousePointerClick, SlidersHorizontal, FileCheck2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import Script from 'next/script';
+import { motion } from 'framer-motion';
+import { Collapse } from '../ui/Collapse';
+import { JsonLd } from '../seo/JsonLd';
 
 import AuthModal from '../AuthModal';
 import { MagneticButton } from '../ui/MagneticButton';
@@ -95,7 +96,7 @@ export default function HowItWorksClient() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 text-brandInk font-sans overflow-x-hidden pt-28">
       {showAuthModal && <AuthModal onSuccess={() => router.push('/dashboard')} onClose={() => setShowAuthModal(false)} />}
-      <Script id="howitworks-faq-schema" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <JsonLd data={schema} />
 
       {/* HERO SECTION */}
       <section className="pt-12 pb-16 relative overflow-hidden">
@@ -233,20 +234,11 @@ export default function HowItWorksClient() {
                     <ChevronDown size={20} />
                   </motion.div>
                 </button>
-                <AnimatePresence initial={false}>
-                  {openFaqIndex === idx && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ type: "spring", stiffness: 200, damping: 20 }}
-                    >
-                      <div className="px-6 pb-6 text-brandInk/70 text-sm md:text-base leading-relaxed">
-                        {faq.a}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <Collapse open={openFaqIndex === idx}>
+                  <div className="px-6 pb-6 text-brandInk/70 text-sm md:text-base leading-relaxed">
+                    {faq.a}
+                  </div>
+                </Collapse>
               </div>
             ))}
           </div>

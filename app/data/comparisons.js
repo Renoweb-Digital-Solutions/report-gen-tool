@@ -5,8 +5,8 @@ export const COMPARISONS = {
     competitorTagline: 'Audit Depth vs Lead-Finder Reports',
     seo: {
       url: 'https://flawdits.com/compare/flawdits-vs-leadsgorilla',
-      metaTitle: 'Flawdits vs LeadsGorilla: Audit Depth vs Lead-Finder Reports',
-      metaDescription: 'Compare Flawdits and LeadsGorilla on report depth, modules covered, AI visibility scoring, and long-term reporting vs one-time lead-finding software.',
+      metaTitle: 'LeadsGorilla Alternative: Flawdits vs LeadsGorilla',
+      metaDescription: 'Compare Flawdits and LeadsGorilla on report depth, Instagram and LinkedIn audits, AI visibility scoring and subscription vs one-time pricing.',
       primaryKeyword: 'Flawdits vs LeadsGorilla',
     },
     hero: {
@@ -162,8 +162,8 @@ export const COMPARISONS = {
     competitorTagline: 'Client-Ready Audits vs Traffic Intelligence',
     seo: {
       url: 'https://flawdits.com/compare/flawdits-vs-similarweb',
-      metaTitle: 'Flawdits vs Similarweb: Client-Ready Audits vs Traffic Intelligence',
-      metaDescription: 'Similarweb estimates traffic and market share for research teams. Flawdits generates a branded, client-ready digital presence audit across SEO, social, local and brand. See the difference.',
+      metaTitle: 'Flawdits vs Similarweb: Client Audits vs Traffic Data',
+      metaDescription: 'Similarweb estimates traffic for research teams; Flawdits produces a branded, client-ready audit across SEO, social, local and brand. Compare both.',
       primaryKeyword: 'Flawdits vs Similarweb',
     },
     hero: {
@@ -300,8 +300,8 @@ export const COMPARISONS = {
     competitorTagline: 'Fast Client Reports vs a Full SEO Suite',
     seo: {
       url: 'https://flawdits.com/compare/flawdits-vs-semrush',
-      metaTitle: 'Flawdits vs Semrush: Fast Client Reports vs a Full SEO Suite',
-      metaDescription: 'Semrush is a comprehensive SEO/content marketing toolkit. Flawdits is a focused, fast audit-report generator across SEO, social, local, brand and AI visibility. Compare features and pricing.',
+      metaTitle: 'Flawdits vs Semrush: Client Audit Reports Compared',
+      metaDescription: 'Semrush is a full SEO suite; Flawdits makes one cross-channel client audit report. Compare features, setup time and pricing.',
       primaryKeyword: 'Flawdits vs Semrush',
     },
     hero: {
@@ -460,8 +460,8 @@ export const COMPARISONS = {
     competitorTagline: 'Full Digital Audit vs Autonomous GBP Management',
     seo: {
       url: 'https://flawdits.com/compare/flawdits-vs-merchynt',
-      metaTitle: 'Flawdits vs Merchynt: Full Digital Audit vs Autonomous GBP Management',
-      metaDescription: "Merchynt's Paige autonomously manages one Google Business Profile at $99/mo per location. Flawdits audits your entire digital presence — website, GMB, social, brand and AI visibility — in one report.",
+      metaTitle: 'Flawdits vs Merchynt: Digital Audit vs GBP Automation',
+      metaDescription: 'Merchynt automates Google Business Profile management; Flawdits audits your whole digital presence. Compare scope, white-label options and pricing.',
       primaryKeyword: 'Flawdits vs Merchynt',
     },
     hero: {
@@ -612,8 +612,8 @@ export const COMPARISONS = {
     competitorTagline: 'Full Digital Audit vs Local Rank Tracking',
     seo: {
       url: 'https://flawdits.com/compare/flawdits-vs-local-ranking',
-      metaTitle: 'Flawdits vs Local Ranking: Full Digital Audit vs Local Rank Tracking',
-      metaDescription: 'Local Ranking specializes in GBP management and geo-grid rank tracking. Flawdits audits website, GMB, Instagram, LinkedIn, brand consistency and AI visibility together. Compare features.',
+      metaTitle: 'Flawdits vs Local Ranking: Audit vs Geo-Grid Tracking',
+      metaDescription: 'Local Ranking focuses on GBP management and geo-grid rank tracking. Flawdits audits website, GBP, social, brand and AI visibility together.',
       primaryKeyword: 'Flawdits vs Local Ranking',
     },
     hero: {
@@ -747,8 +747,8 @@ export const COMPARISONS = {
     competitorTagline: 'Full Digital Presence vs a Single GBP Check',
     seo: {
       url: 'https://flawdits.com/compare/flawdits-vs-gmbaudit',
-      metaTitle: 'Flawdits vs GMBAudit.com: Full Digital Presence vs a Single GBP Check',
-      metaDescription: 'GMBAudit.com is a narrow, single-purpose Google Business Profile checker. Flawdits audits your whole digital presence — website, GMB, Instagram, LinkedIn, brand and AI visibility — in one report.',
+      metaTitle: 'Flawdits vs GMBAudit: Full Audit vs GBP-Only Check',
+      metaDescription: 'GMBAudit checks one Google Business Profile. Flawdits adds website, Instagram, LinkedIn, brand and AI visibility in one report. Compare features.',
       primaryKeyword: 'Flawdits vs GMBAudit.com',
     },
     hero: {
@@ -882,8 +882,8 @@ export const COMPARISONS = {
     competitorTagline: 'Auditing LinkedIn Performance vs Creating Content',
     seo: {
       url: 'https://flawdits.com/compare/flawdits-vs-taplio',
-      metaTitle: 'Flawdits vs Taplio: Auditing LinkedIn Performance vs Creating Content',
-      metaDescription: 'Taplio helps you write and schedule LinkedIn posts. Flawdits audits how a LinkedIn company page is already performing. See how the two tools fit different jobs — and work well together.',
+      metaTitle: 'Flawdits vs Taplio: LinkedIn Audits vs Post Writing',
+      metaDescription: 'Taplio writes and schedules LinkedIn posts; Flawdits audits how a LinkedIn page already performs. See how the two tools fit different jobs.',
       primaryKeyword: 'Flawdits vs Taplio',
     },
     hero: {
@@ -1014,8 +1014,8 @@ export const COMPARISONS = {
     competitorTagline: 'Auditing LinkedIn Performance vs AI Voice-Trained Writing',
     seo: {
       url: 'https://flawdits.com/compare/flawdits-vs-kleo',
-      metaTitle: 'Flawdits vs Kleo: Auditing LinkedIn Performance vs AI Voice-Trained Writing',
-      metaDescription: 'Kleo is an AI writing assistant that learns your LinkedIn voice over time. Flawdits audits how your LinkedIn page is already performing. See the category difference — and how they pair together.',
+      metaTitle: 'Flawdits vs Kleo: LinkedIn Audits vs AI Writing',
+      metaDescription: 'Kleo is an AI assistant that writes in your LinkedIn voice; Flawdits audits how your LinkedIn page already performs. See how they pair together.',
       primaryKeyword: 'Flawdits vs Kleo',
     },
     hero: {
@@ -1143,8 +1143,8 @@ export const COMPARISONS = {
     competitorTagline: 'Auditing Your Instagram vs Researching Viral Video Ideas',
     seo: {
       url: 'https://flawdits.com/compare/flawdits-vs-sandcastles',
-      metaTitle: 'Flawdits vs Sandcastles.ai: Auditing Your Instagram vs Researching Viral Video Ideas',
-      metaDescription: 'Sandcastles.ai finds viral short-form video ideas and writes scripts. Flawdits audits how your own Instagram content is already performing. See how these two tools fit different stages of the same workflow.',
+      metaTitle: 'Flawdits vs Sandcastles.ai: Instagram Audit vs Ideas',
+      metaDescription: 'Sandcastles.ai finds viral short-form video ideas; Flawdits audits how your own Instagram content already performs. See where each tool fits.',
       primaryKeyword: 'Flawdits vs Sandcastles.ai',
     },
     hero: {

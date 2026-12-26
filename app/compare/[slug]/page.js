@@ -3,6 +3,7 @@ import CompareClient from '../../components/compare/CompareClient';
 import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
 import { COMPARISONS } from '../../data/comparisons';
+import { pageMetadata } from '../../lib/seo';
 
 export async function generateStaticParams() {
   return Object.keys(COMPARISONS).map((slug) => ({
@@ -16,25 +17,17 @@ export async function generateMetadata({ params }) {
 
   if (!data) {
     return {
-      title: 'Comparison Not Found | Flawdits',
+      title: { absolute: 'Comparison Not Found | Flawdits' },
+      robots: { index: false },
     };
   }
 
-  return {
+  return pageMetadata({
     title: data.seo.metaTitle,
     description: data.seo.metaDescription,
+    path: data.seo.url,
     keywords: [data.seo.primaryKeyword, 'digital audit tool comparison', 'agency audit software'],
-    alternates: {
-      canonical: data.seo.url,
-    },
-    openGraph: {
-      title: data.seo.metaTitle,
-      description: data.seo.metaDescription,
-      url: data.seo.url,
-      siteName: 'Flawdits',
-      type: 'website',
-    },
-  };
+  });
 }
 
 export default async function DynamicComparePage({ params }) {
